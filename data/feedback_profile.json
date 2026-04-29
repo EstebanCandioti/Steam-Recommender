@@ -1,0 +1,469 @@
+{
+  "tag_adjustments": {
+    "Free to Play": -0.3848895347576581,
+    "MOBA": -0.3848895347576581,
+    "Anime": -0.3848895347576581,
+    "Sexual Content": 0.49964360481504444,
+    "PvP": -0.7387027905867392,
+    "eSports": -0.7387027905867392,
+    "Survival": -0.3848895347576581,
+    "Multiplayer": -0.7387027905867392,
+    "Top-Down": 1.0,
+    "Action": 1.0,
+    "Combat": -0.3848895347576581,
+    "3D": -0.7387027905867392,
+    "Crafting": -0.3848895347576581,
+    "Strategy": 0.03968637223723914,
+    "Tactical": -0.7387027905867392,
+    "Character Customization": -0.3848895347576581,
+    "MMORPG": -0.3848895347576581,
+    "Indie": 1.0,
+    "Real Time Tactics": -0.3848895347576581,
+    "Point & Click": -0.3848895347576581,
+    "Great Soundtrack": 1.0,
+    "Gore": 1.0,
+    "Pixel Graphics": 1.0,
+    "Violent": 1.0,
+    "Fast-Paced": 1.0,
+    "Difficult": 0.72,
+    "Retro": 1.0,
+    "1980s": 1.0,
+    "Singleplayer": 1.0,
+    "Top-Down Shooter": 1.0,
+    "Atmospheric": 1.0,
+    "Blood": 0.980930087668915,
+    "2D": 1.0,
+    "Shooter": 0.72,
+    "Level Editor": 0.980930087668915,
+    "Arcade": 1.0,
+    "1990's": 0.980930087668915,
+    "Psychedelic": 0.980930087668915,
+    "Surreal": 0.980930087668915,
+    "Addictive": 0.980930087668915,
+    "Music": 0.980930087668915,
+    "FPS": -0.4,
+    "Competitive": -0.4,
+    "Online Co-Op": -0.4,
+    "Hero Shooter": -0.4,
+    "Team-Based": -0.4,
+    "Military": -0.4,
+    "First-Person": -0.4,
+    "Co-op": -0.4,
+    "Realistic": -0.4,
+    "Destruction": -0.4,
+    "War": -0.4,
+    "Casual": 1.0,
+    "Idler": 1.0,
+    "Clicker": 1.0,
+    "Tower Defense": 1.0,
+    "Relaxing": 1.0,
+    "Auto Battler": 1.0,
+    "Resource Management": 1.0,
+    "Cute": 1.0,
+    "Short": 1.0,
+    "Fantasy": 1.0,
+    "Colorful": 1.0,
+    "PvE": 1.0,
+    "Replay Value": 1.0,
+    "Family Friendly": 1.0,
+    "Story Rich": 1.0,
+    "Beat 'em up": 1.0,
+    "Crime": 1.0,
+    "Open World": 1.0,
+    "Minigames": 1.0,
+    "Funny": 1.0,
+    "RPG": 1.0,
+    "Mature": 1.0,
+    "Adventure": 1.0,
+    "Comedy": 1.0,
+    "Third Person": 1.0,
+    "Drama": 1.0,
+    "JRPG": 1.0,
+    "Dating Sim": 1.0
+  },
+  "game_signals": {
+    "921570": {
+      "signal": 0.3,
+      "reason": "opened_store",
+      "timestamp": "2026-03-29"
+    },
+    "1055540": {
+      "signal": 0.3,
+      "reason": "opened_store",
+      "timestamp": "2026-03-29"
+    },
+    "524220": {
+      "signal": -0.7,
+      "reason": "rating_low",
+      "timestamp": "2026-03-29"
+    },
+    "1466060": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-03-29"
+    },
+    "240": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "2124380": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "4261980": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "1035990": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "858940": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "3054820": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "2869860": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "3599690": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "3247500": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "2291760": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "1166860": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-03-29"
+    },
+    "3419430": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-03-29"
+    },
+    "627690": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-03-29"
+    },
+    "221040": {
+      "signal": -0.7,
+      "reason": "rating_low",
+      "timestamp": "2026-03-29"
+    },
+    "966430": {
+      "signal": -0.7,
+      "reason": "rating_low",
+      "timestamp": "2026-03-29"
+    },
+    "29900": {
+      "signal": 0.3,
+      "reason": "opened_store",
+      "timestamp": "2026-03-29"
+    },
+    "1089090": {
+      "signal": 0.3,
+      "reason": "opened_store",
+      "timestamp": "2026-03-29"
+    },
+    "601510": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-02"
+    },
+    "2763740": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-02"
+    },
+    "730": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-02"
+    },
+    "356650": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-02"
+    },
+    "444090": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-02"
+    },
+    "653530": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-02"
+    },
+    "113200": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "440": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "589290": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "444200": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "393380": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "2789810": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-02"
+    },
+    "1179210": {
+      "signal": -0.7,
+      "reason": "rating_low",
+      "timestamp": "2026-04-02"
+    },
+    "753640": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-02"
+    },
+    "1623730": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-02"
+    },
+    "286160": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "2767030": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-02"
+    },
+    "861540": {
+      "signal": 0.6,
+      "reason": "added_to_list",
+      "timestamp": "2026-04-02"
+    },
+    "1260520": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "790060": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "1070550": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-02"
+    },
+    "491540": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "597220": {
+      "signal": -0.8,
+      "reason": "not_interested",
+      "timestamp": "2026-04-02"
+    },
+    "1049590": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-02",
+      "tags": [
+        "Free to Play",
+        "MOBA",
+        "Anime",
+        "Sexual Content",
+        "PvP",
+        "eSports",
+        "Survival",
+        "Multiplayer",
+        "Top-Down",
+        "Action",
+        "Combat",
+        "3D",
+        "Crafting",
+        "Strategy",
+        "Tactical",
+        "Character Customization",
+        "MMORPG",
+        "Indie",
+        "Real Time Tactics",
+        "Point & Click"
+      ]
+    },
+    "274170": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-07",
+      "tags": [
+        "Great Soundtrack",
+        "Gore",
+        "Pixel Graphics",
+        "Violent",
+        "Action",
+        "Fast-Paced",
+        "Difficult",
+        "Retro",
+        "Top-Down",
+        "1980s",
+        "Indie",
+        "Singleplayer",
+        "Top-Down Shooter",
+        "Atmospheric",
+        "Blood",
+        "2D",
+        "Shooter",
+        "Level Editor",
+        "Arcade",
+        "1990's"
+      ]
+    },
+    "219150": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-07",
+      "tags": [
+        "Great Soundtrack",
+        "Violent",
+        "Action",
+        "Indie",
+        "Pixel Graphics",
+        "Top-Down",
+        "Gore",
+        "1980s",
+        "Fast-Paced",
+        "Retro",
+        "Psychedelic",
+        "Difficult",
+        "Singleplayer",
+        "Surreal",
+        "Top-Down Shooter",
+        "2D",
+        "Shooter",
+        "Addictive",
+        "Atmospheric",
+        "Music"
+      ]
+    },
+    "359550": {
+      "signal": -0.4,
+      "reason": "hidden",
+      "timestamp": "2026-04-12",
+      "tags": [
+        "FPS",
+        "PvP",
+        "Multiplayer",
+        "Shooter",
+        "Tactical",
+        "eSports",
+        "Competitive",
+        "Online Co-Op",
+        "Action",
+        "Hero Shooter",
+        "Team-Based",
+        "Military",
+        "Strategy",
+        "First-Person",
+        "Co-op",
+        "Realistic",
+        "Destruction",
+        "War",
+        "Difficult",
+        "3D"
+      ]
+    },
+    "4271160": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-12",
+      "tags": [
+        "Casual",
+        "Strategy",
+        "Indie",
+        "Idler",
+        "Clicker",
+        "Tower Defense",
+        "Relaxing",
+        "Auto Battler",
+        "Arcade",
+        "Resource Management",
+        "2D",
+        "Cute",
+        "Pixel Graphics",
+        "Short",
+        "Fantasy",
+        "Colorful",
+        "PvE",
+        "Singleplayer",
+        "Replay Value",
+        "Family Friendly"
+      ]
+    },
+    "638970": {
+      "signal": 1.0,
+      "reason": "rating_high",
+      "timestamp": "2026-04-12",
+      "tags": [
+        "Story Rich",
+        "Action",
+        "Beat 'em up",
+        "Great Soundtrack",
+        "Crime",
+        "Open World",
+        "Minigames",
+        "Funny",
+        "RPG",
+        "Singleplayer",
+        "Violent",
+        "Mature",
+        "Adventure",
+        "Comedy",
+        "Sexual Content",
+        "Third Person",
+        "Drama",
+        "Atmospheric",
+        "JRPG",
+        "Dating Sim"
+      ]
+    }
+  },
+  "version": 1
+}

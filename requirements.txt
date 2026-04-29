@@ -1,0 +1,5 @@
+pywebview>=4.0
+requests
+Pillow
+python-dotenv
+numpy

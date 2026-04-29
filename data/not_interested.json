@@ -1,0 +1,74 @@
+[
+  {
+    "appid": 240,
+    "name": "Counter-Strike: Source",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/240/header.jpg?t=1745368575",
+    "marked_at": 1775101592
+  },
+  {
+    "appid": 113200,
+    "name": "The Binding of Isaac",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/113200/header.jpg?t=1643480517",
+    "marked_at": 1775101597
+  },
+  {
+    "appid": 440,
+    "name": "Team Fortress 2",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/440/header.jpg?t=1757348372",
+    "marked_at": 1775101670
+  },
+  {
+    "appid": 589290,
+    "name": "Holdfast: Nations At War",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/589290/3702d9792f88ae4a3ec90fda74836527a737cdbb/header_alt_assets_0.jpg?t=1773786476",
+    "marked_at": 1775101672
+  },
+  {
+    "appid": 444200,
+    "name": "World of Tanks Blitz",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/444200/bd64dd64069d31a55e803ca181f4e1b6df7c9ae5/header.jpg?t=1773928867",
+    "marked_at": 1775101682
+  },
+  {
+    "appid": 393380,
+    "name": "Squad",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/393380/0b19b50aabea356bd8f534fbe7d6db9bd227810a/header.jpg?t=1773786789",
+    "marked_at": 1775101691
+  },
+  {
+    "appid": 286160,
+    "name": "Tabletop Simulator",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/286160/header.jpg?t=1772387518",
+    "marked_at": 1775103796
+  },
+  {
+    "appid": 858940,
+    "name": "Flowers -Le volume sur ete-",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/858940/header.jpg?t=1759495880",
+    "marked_at": 1775147444
+  },
+  {
+    "appid": 1260520,
+    "name": "Patrick's Parabox",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1260520/header.jpg?t=1745611653",
+    "marked_at": 1775147445
+  },
+  {
+    "appid": 790060,
+    "name": "The Void Rains Upon Her Heart",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/790060/header.jpg?t=1769116854",
+    "marked_at": 1775147447
+  },
+  {
+    "appid": 491540,
+    "name": "The Bus",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/491540/82270ee93148b8dce9104055e83bbe0256126d4d/header.jpg?t=1774530139",
+    "marked_at": 1775147837
+  },
+  {
+    "appid": 597220,
+    "name": "West of Loathing",
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/597220/header.jpg?t=1671704325",
+    "marked_at": 1775147839
+  }
+]

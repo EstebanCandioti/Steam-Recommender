@@ -1,0 +1,80 @@
+{
+  "updated_at": 1775110064,
+  "profiles": [
+    {
+      "name": "perfil_1",
+      "label": "Action Roguelike / Roguelite",
+      "tags": [
+        "Action Roguelike",
+        "Roguelite",
+        "Indie",
+        "Idler",
+        "Automation",
+        "Bullet Hell",
+        "Pixel Graphics",
+        "Sci-fi"
+      ],
+      "size": 11
+    },
+    {
+      "name": "perfil_2",
+      "label": "Story Rich / RPG",
+      "tags": [
+        "Story Rich",
+        "RPG",
+        "Turn-Based Combat",
+        "Adventure",
+        "Local Co-Op",
+        "JRPG",
+        "Mystery",
+        "Pixel Graphics"
+      ],
+      "size": 11
+    },
+    {
+      "name": "perfil_3",
+      "label": "Souls-like / Dark Fantasy",
+      "tags": [
+        "Souls-like",
+        "Dark Fantasy",
+        "RPG",
+        "Metroidvania",
+        "Difficult",
+        "Pixel Graphics",
+        "Adventure",
+        "Online Co-Op"
+      ],
+      "size": 12
+    },
+    {
+      "name": "perfil_4",
+      "label": "Action / Singleplayer",
+      "tags": [
+        "Action",
+        "Singleplayer",
+        "Indie",
+        "Difficult",
+        "Great Soundtrack",
+        "Adventure",
+        "Pixel Graphics",
+        "Hack and Slash"
+      ],
+      "size": 16
+    },
+    {
+      "name": "perfil_5",
+      "label": "Horror / Singleplayer",
+      "tags": [
+        "Horror",
+        "Singleplayer",
+        "Survival Horror",
+        "First-Person",
+        "Remake",
+        "Zombies",
+        "Roguelike",
+        "Atmospheric"
+      ],
+      "size": 15
+    }
+  ]
+}

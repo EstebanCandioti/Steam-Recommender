@@ -1,0 +1,25 @@
+{
+  "steam_id": "76561198315629428",
+  "steam_api_key": "0286D50DF571AA28D3A40C323A2ACA46",
+  "updated_at": 1777429367,
+  "ui_filters": {
+    "hideFree": false,
+    "hideZeroHours": false,
+    "hideEarlyAccess": false,
+    "useTopSellers": false,
+    "useSpecials": false,
+    "showHidden": false,
+    "genreFilter": "",
+    "sortSelect": "rating",
+    "subProfile": "",
+    "librarySource": "owned",
+    "minMcLib": 0,
+    "minMcRecomm": 0,
+    "minDiscount": 0,
+    "recommList": "want_to_play"
+  },
+  "purchase_sources": {
+    "top_sellers": false,
+    "specials": false
+  }
+}

@@ -1,0 +1,3668 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Steam Recommender</title>
+<style>
+/* ── Variables ─────────────────────────────────────────────────── */
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #21262d;
+  --border:    #30363d;
+  --accent:    #58a6ff;
+  --accent-h:  #388bfd;
+  --purple:    #bc8cff;
+  --green:     #3fb950;
+  --yellow:    #e3b341;
+  --red:       #f85149;
+  --text:      #e6edf3;
+  --muted:     #8b949e;
+  --radius:    8px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg:       #f6f8fa;
+    --surface:  #ffffff;
+    --surface2: #f0f3f6;
+    --border:   #d0d7de;
+    --text:     #1f2328;
+    --muted:    #636c76;
+  }
+}
+
+/* ── Reset ─────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+}
+a { color: var(--accent); }
+button { cursor: pointer; font-family: inherit; }
+input, select, textarea { font-family: inherit; }
+img { display: block; }
+
+/* ── Scrollbar ─────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ── Top bar ───────────────────────────────────────────────────── */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  -webkit-app-region: drag;
+}
+.logo {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+.logo span { color: var(--purple); }
+.tabs {
+  display: flex;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+.tab {
+  background: none;
+  border: none;
+  color: var(--muted);
+  padding: 6px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color .15s, background .15s;
+}
+.tab:hover { color: var(--text); background: var(--surface2); }
+.tab.active { color: var(--text); background: var(--surface2); }
+.tab.active::after {
+  content: '';
+  display: block;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+  margin-top: 4px;
+}
+.spacer { flex: 1; }
+#summary-bar {
+  display: flex;
+  gap: 20px;
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+#summary-bar strong { color: var(--text); }
+
+/* ── Main content ──────────────────────────────────────────────── */
+#main {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.section {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 20px;
+  display: none;
+}
+.section.active { display: block; }
+
+/* ── Library toolbar ───────────────────────────────────────────── */
+#toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.search-wrap {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+.search-wrap svg {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+#searchInput {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 7px 12px 7px 34px;
+  outline: none;
+  font-size: 13px;
+}
+#searchInput:focus { border-color: var(--accent); }
+select.filter {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 7px 10px;
+  outline: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+select.filter:focus { border-color: var(--accent); }
+#resultCount { font-size: 12px; color: var(--muted); }
+
+/* ── Game grid ─────────────────────────────────────────────────── */
+#gamesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.card-img {
+  width: 100%;
+  aspect-ratio: 460/215;
+  object-fit: cover;
+  background: var(--surface2);
+}
+.card-body { padding: 10px 12px 12px; }
+.card-name {
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 6px;
+}
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: var(--surface2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge.hours { color: var(--accent); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(88,166,255,.12);
+  color: var(--accent);
+  border: 1px solid rgba(88,166,255,.2);
+}
+.card-stars { color: var(--yellow); font-size: 11px; margin-top: 5px; }
+.card { position: relative; }
+.card-hide-btn {
+  position: absolute;
+  top: 6px; right: 6px;
+  background: rgba(0,0,0,.65);
+  border: none;
+  color: var(--muted);
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  transition: opacity .15s, background .15s, color .15s;
+}
+.card:hover .card-hide-btn { opacity: 1; }
+.card-hide-btn:hover { background: rgba(248,81,73,.8); color: #fff; }
+.card.hidden-game { opacity: .35; }
+.card.hidden-game .card-hide-btn { background: rgba(63,185,80,.7); color: #fff; opacity: 1; }
+
+/* ── Filter chips ──────────────────────────────────────────────── */
+.filter-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  align-items: center; margin-bottom: 10px;
+}
+.filter-row-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.fchip {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: all .15s;
+}
+.fchip:hover { border-color: var(--muted); color: var(--text); }
+.fchip.on { background: rgba(248,81,73,.12); border-color: rgba(248,81,73,.4); color: var(--red); }
+.fchip.on::before { content: '✕ '; font-size: 10px; }
+.fchip-select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+.fchip-select:focus { border-color: var(--accent); color: var(--text); }
+
+/* ── Empty / loading state ─────────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--muted);
+}
+.empty-state h2 { font-size: 20px; margin-bottom: 10px; color: var(--text); }
+.empty-state p  { max-width: 400px; margin: 0 auto 20px; line-height: 1.6; }
+.empty-state code {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--green);
+}
+/* ── Update progress bar ───────────────────────────────────── */
+#updateBar {
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--purple));
+  width: 0%;
+  transition: width .4s ease;
+  flex-shrink: 0;
+}
+#updateToast {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+#updateToast.visible { display: flex; }
+.update-cancel {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 11px; margin-left: auto;
+}
+.update-cancel:hover { color: var(--red); }
+
+/* ── Modal ──────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.6);
+  z-index: 300;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: min(440px, 90vw);
+  max-height: 80vh;
+  display: flex; flex-direction: column;
+  box-shadow: 0 16px 48px rgba(0,0,0,.6);
+}
+.modal-header {
+  display: flex; align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600; font-size: 14px;
+  flex-shrink: 0;
+}
+.modal-header button {
+  background: none; border: none; color: var(--muted);
+  margin-left: auto; font-size: 16px; cursor: pointer; line-height: 1;
+}
+.modal-header button:hover { color: var(--red); }
+.modal-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
+.modal-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex; gap: 8px;
+  flex-shrink: 0;
+}
+.modal-footer input {
+  flex: 1;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text);
+  padding: 7px 10px; font-size: 13px; outline: none;
+}
+.modal-footer input:focus { border-color: var(--accent); }
+.btn-primary {
+  background: var(--accent); color: #fff; border: none;
+  border-radius: var(--radius); padding: 7px 16px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background .15s; white-space: nowrap;
+}
+.btn-primary:hover { background: var(--accent-h); }
+/* List items in modal */
+.list-edit-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.list-edit-item:last-child { border-bottom: none; }
+.list-edit-name {
+  flex: 1; background: none; border: none; color: var(--text);
+  font-size: 13px; outline: none; padding: 3px 6px;
+  border-radius: 4px;
+}
+.list-edit-name:focus { background: var(--surface2); border: 1px solid var(--accent); }
+.list-edit-count { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.list-edit-del {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 14px; padding: 2px 6px;
+  border-radius: 4px; transition: all .15s;
+}
+.list-edit-del:hover { background: rgba(248,81,73,.1); color: var(--red); }
+
+/* ── Lists tab ─────────────────────────────────────────────── */
+.pile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.pile-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; cursor: pointer;
+  user-select: none; transition: background .15s;
+}
+.pile-header:hover { background: var(--surface2); }
+.pile-icon { font-size: 16px; }
+.pile-name { font-weight: 600; font-size: 14px; flex: 1; }
+.pile-count {
+  font-size: 12px; padding: 2px 9px; border-radius: 20px;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+}
+.pile-count.has-items { background: rgba(88,166,255,.12); border-color: rgba(88,166,255,.3); color: var(--accent); }
+.pile-arrow { font-size: 10px; color: var(--muted); transition: transform .2s; }
+.pile-arrow.open { transform: rotate(180deg); }
+.pile-body {
+  display: none; padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
+}
+.pile-body.open { display: block; }
+.pile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.pile-empty { color: var(--muted); font-size: 13px; font-style: italic; }
+/* List selector en detail panel */
+.list-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.list-btn {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--muted); padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; transition: all .15s; cursor: pointer;
+}
+.list-btn:hover { border-color: var(--muted); color: var(--text); }
+.list-btn.active { background: rgba(88,166,255,.12); border-color: var(--accent); color: var(--accent); }
+/* DLC section en detail panel */
+.dlc-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.dlc-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--muted); padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.dlc-item:last-child { border-bottom: none; }
+.dlc-item .tag { flex-shrink: 0; }
+
+/* ── Fetch screen ───────────────────────────────────────────── */
+#fetchScreen {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 120px);
+  padding: 40px 20px;
+}
+.fetch-hero {
+  text-align: center;
+  max-width: 480px;
+}
+.fetch-logo-big {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1e3a5f, #0d1117);
+  border: 3px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 800; color: var(--accent);
+  margin: 0 auto 20px;
+}
+.fetch-hero h2 { font-size: 20px; margin-bottom: 10px; }
+.fetch-hero p  { color: var(--muted); line-height: 1.6; margin-bottom: 24px; font-size: 13px; }
+.fetch-setup-card {
+  margin: 0 auto 20px;
+  max-width: 420px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: left;
+}
+.fetch-setup-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.fetch-setup-grid {
+  display: grid;
+  gap: 10px;
+}
+.fetch-setup-field label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.fetch-setup-field input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 10px;
+  font-size: 13px;
+  outline: none;
+}
+.fetch-setup-field input:focus { border-color: var(--accent); }
+.fetch-setup-help {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.fetch-setup-help code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+#fetchStartBtn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 11px 28px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .15s;
+}
+#fetchStartBtn:hover:not(:disabled) { background: var(--accent-h); }
+#fetchStartBtn:disabled { opacity: .5; cursor: not-allowed; }
+.fetch-progress-wrap { width: 100%; max-width: 520px; }
+.fetch-player {
+  font-size: 15px; font-weight: 600;
+  margin-bottom: 16px; color: var(--text);
+  min-height: 22px;
+}
+.fetch-status-row {
+  display: flex; justify-content: space-between;
+  font-size: 12px; color: var(--muted);
+  margin-bottom: 6px;
+}
+.progress-track {
+  width: 100%; height: 8px;
+  background: var(--surface2);
+  border-radius: 4px; overflow: hidden;
+  margin-bottom: 8px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--purple));
+  border-radius: 4px;
+  width: 0%;
+  transition: width .4s ease;
+}
+.fetch-current {
+  font-size: 12px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-bottom: 12px; min-height: 18px;
+}
+.fetch-log {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 11px;
+  font-family: monospace;
+  color: var(--muted);
+}
+.fetch-log-entry { padding: 2px 0; border-bottom: 1px solid var(--border); }
+.fetch-log-entry:last-child { border-bottom: none; }
+.fetch-log-entry.new { color: var(--green); }
+#fetchError { color: var(--red); font-size: 13px; margin-top: 12px; display: none; }
+#loadingSpinner {
+  position: fixed;
+  inset: 0;
+  background: rgba(13,17,23,.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  display: none;
+}
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Recommendations ───────────────────────────────────────────── */
+#runRecommBtn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .15s;
+  margin-bottom: 20px;
+}
+#runRecommBtn:hover { background: var(--accent-h); }
+#runRecommBtn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── Stats ─────────────────────────────────────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+}
+.stat-card .stat-val {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-card .stat-lbl { font-size: 12px; color: var(--muted); }
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  color: var(--text);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.genre-chart { margin-bottom: 28px; }
+.genre-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+.genre-label { width: 130px; text-align: right; color: var(--muted); flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genre-bar-wrap { flex: 1; height: 14px; background: var(--surface2); border-radius: 7px; overflow: hidden; }
+.genre-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--purple)); border-radius: 7px; transition: width .5s ease; }
+.genre-count { width: 36px; text-align: right; color: var(--muted); flex-shrink: 0; }
+table.top-games { width: 100%; border-collapse: collapse; font-size: 13px; }
+.why-btn {
+  font-size: 11px; padding: 3px 9px; border-radius: 999px;
+  background: none; border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer; transition: all .15s;
+  flex-shrink: 0;
+}
+.why-btn:hover { border-color: var(--accent); color: var(--accent); }
+.taste-profile-section { margin-top: 34px; margin-bottom: 34px; }
+.taste-controls {
+  margin-bottom: 22px;
+  background: linear-gradient(180deg, rgba(88,166,255,.08), rgba(88,166,255,.02));
+  border: 1px solid rgba(88,166,255,.18);
+  border-radius: 14px;
+  padding: 18px 20px 16px;
+}
+.taste-controls-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+.taste-controls-copy { max-width: 720px; }
+.taste-controls-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.taste-controls-sub {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.taste-slider-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.taste-slider-value {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.taste-slider { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.taste-hint { font-size: 11px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+.taste-achievement-note { margin-top: 8px; font-size: 12px; color: var(--text); }
+.taste-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.taste-columns-3 {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, .95fr) minmax(0, 1.35fr);
+  gap: 18px;
+  align-items: start;
+}
+.taste-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 16px 14px;
+  min-width: 0;
+}
+.taste-col.combined {
+  border-color: rgba(88,166,255,.28);
+  background:
+    radial-gradient(circle at top right, rgba(88,166,255,.14), transparent 42%),
+    var(--surface);
+  box-shadow: 0 12px 28px rgba(0,0,0,.18);
+}
+.taste-col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.taste-col-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .75px;
+  color: var(--muted);
+}
+.taste-col-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(88,166,255,.12);
+  border: 1px solid rgba(88,166,255,.24);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.taste-col-sub {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+.taste-combined-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.taste-subsection {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.02);
+  border: 1px solid rgba(255,255,255,.04);
+}
+.taste-subsection-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  margin-bottom: 10px;
+}
+.taste-subsection-title.positive { color: var(--accent); }
+.taste-subsection-title.negative { color: var(--red); }
+.taste-tags-list { display: flex; flex-direction: column; gap: 8px; }
+.taste-tag-row { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
+.taste-tag-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  white-space: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.taste-tag-bar-wrap {
+  width: 92px;
+  height: 7px;
+  background: var(--surface2);
+  border-radius: 999px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.taste-tag-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--purple)); border-radius: 999px; }
+.taste-tag-weight {
+  font-size: 11px;
+  color: var(--muted);
+  width: 44px;
+  text-align: right;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.taste-empty {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+}
+.taste-suppressed-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(239,68,68,.07);
+  border: 1px solid rgba(239,68,68,.18);
+}
+.taste-suppressed-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  color: #ef4444;
+  margin-bottom: 8px;
+}
+.taste-suppressed-copy {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+.taste-achievements-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(88,166,255,.06);
+  border: 1px solid rgba(88,166,255,.18);
+}
+.taste-achievements-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.taste-achievements-stats {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.taste-achievements-stat {
+  font-size: 12px;
+  color: var(--text);
+}
+.taste-achievements-boosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.taste-achievement-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(88,166,255,.28);
+  background: rgba(88,166,255,.08);
+  color: var(--text);
+  font-size: 11px;
+}
+.taste-achievement-chip strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+.feedback-profile-section { margin-top: 28px; }
+.feedback-desc { font-size: 12px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
+.feedback-reset-btn {
+  font-size: 11px; padding: 4px 10px; border-radius: 6px;
+  background: none; border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer; transition: all .15s;
+}
+.feedback-reset-btn:hover { border-color: #ef4444; color: #ef4444; }
+.feedback-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.feedback-col-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+.feedback-col-title.positive { color: #22c55e; }
+.feedback-col-title.negative { color: #ef4444; }
+.feedback-tags-list { display: flex; flex-direction: column; gap: 6px; }
+.feedback-tag-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.feedback-tag-name { flex: 1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feedback-tag-bar-wrap { width: 80px; height: 6px; background: var(--surface2); border-radius: 3px; flex-shrink: 0; overflow: hidden; }
+.feedback-tag-bar.pos { height: 100%; background: #22c55e; border-radius: 3px; }
+.feedback-tag-bar.neg { height: 100%; background: #ef4444; border-radius: 3px; }
+.feedback-tag-score { font-size: 11px; color: var(--muted); width: 36px; text-align: right; flex-shrink: 0; }
+.feedback-empty { font-size: 12px; color: var(--muted); font-style: italic; }
+@media (max-width: 1280px) {
+  .taste-columns-3 {
+    grid-template-columns: 1fr;
+  }
+  .taste-combined-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .taste-controls {
+    padding: 16px 14px 14px;
+  }
+  .taste-controls-top {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .taste-col {
+    padding: 14px;
+  }
+  .taste-tag-bar-wrap {
+    width: 74px;
+  }
+}
+table.top-games th {
+  text-align: left; padding: 8px 10px;
+  color: var(--muted); font-weight: 500; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .5px;
+  border-bottom: 1px solid var(--border);
+}
+table.top-games td { padding: 10px; border-bottom: 1px solid var(--border); }
+table.top-games tr:last-child td { border-bottom: none; }
+table.top-games tr:hover td { background: var(--surface2); }
+.rank-num { color: var(--muted); font-weight: 600; }
+.hours-bar-cell { width: 140px; }
+.hours-mini-wrap { background: var(--surface2); border-radius: 3px; height: 6px; }
+.hours-mini { height: 6px; background: var(--accent); border-radius: 3px; }
+
+/* ── Recommendations controls ──────────────────────────────────── */
+.recomm-controls { margin-bottom: 20px; }
+
+/* ── Profile selector + weight sliders ─────────────────────────── */
+.profile-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.profile-row-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; flex-shrink: 0; }
+.weights-panel {
+  margin-top: 10px; padding: 12px 14px;
+  background: var(--surface2); border-radius: var(--radius); border: 1px solid var(--border);
+}
+.weights-grid {
+  display: grid; grid-template-columns: 150px 1fr 36px;
+  gap: 6px 10px; align-items: center;
+}
+.weight-label { font-size: 12px; color: var(--muted); }
+.weight-slider { width: 100%; accent-color: var(--accent); }
+.weight-val { font-size: 12px; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.weights-sum-warn { margin-top: 6px; font-size: 11px; color: var(--yellow); }
+
+/* ── Mode panels ──────────────────────────────────────────── */
+.mode-panel {
+  display: none; padding-top: 14px;
+  border-top: 1px solid var(--border); margin-top: 12px;
+}
+.mode-panel.visible { display: block; }
+
+/* ── Library list chips ───────────────────────────────────── */
+.lib-list-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lib-list-chip {
+  padding: 5px 13px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 20px;
+  color: var(--muted); font-size: 12px; cursor: pointer; transition: all .15s;
+}
+.lib-list-chip:hover { border-color: var(--muted); color: var(--text); }
+.lib-list-chip.active { background: rgba(88,166,255,.12); border-color: var(--accent); color: var(--accent); }
+.cat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.cat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; flex-shrink: 0; }
+/* Searchable cat selector */
+.cat-select-wrap { position: relative; }
+.cat-trigger {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 10px;
+  cursor: pointer; min-width: 200px;
+  transition: border-color .15s;
+  user-select: none;
+}
+.cat-trigger:hover, .cat-trigger.open { border-color: var(--accent); }
+.cat-trigger-text { font-size: 13px; color: var(--muted); flex: 1; }
+.cat-trigger-text.selected { color: var(--accent); }
+.cat-trigger-arrow { font-size: 10px; color: var(--muted); transition: transform .15s; }
+.cat-trigger.open .cat-trigger-arrow { transform: rotate(180deg); }
+.cat-pill {
+  background: rgba(88,166,255,.15); border: 1px solid rgba(88,166,255,.3);
+  color: var(--accent); padding: 2px 8px; border-radius: 20px;
+  font-size: 12px; display: flex; align-items: center; gap: 5px;
+}
+.cat-pill-clear { background: none; border: none; color: inherit; cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
+.cat-pill-clear:hover { color: var(--red); }
+.cat-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  z-index: 200; width: 260px; max-height: 320px;
+  display: none; flex-direction: column;
+}
+.cat-dropdown.open { display: flex; }
+.cat-search-wrap { padding: 8px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.cat-search-input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); padding: 6px 10px;
+  font-size: 13px; outline: none;
+}
+.cat-search-input:focus { border-color: var(--accent); }
+.cat-options { overflow-y: auto; flex: 1; padding: 4px 0; }
+.cat-group-label {
+  font-size: 10px; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .5px; padding: 8px 12px 3px;
+}
+.cat-option {
+  padding: 7px 14px; font-size: 13px; cursor: pointer;
+  transition: background .1s; color: var(--text);
+}
+.cat-option:hover { background: var(--surface2); }
+.cat-option.active { color: var(--accent); background: rgba(88,166,255,.08); }
+.cat-option.general { color: var(--muted); font-style: italic; }
+.cat-divider { height: 1px; background: var(--border); margin: 4px 0; }
+.cat-no-results { padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
+.recomm-actions { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+.btn-ghost { background:none; border:1px solid var(--border); color:var(--muted); padding:6px 12px; border-radius:var(--radius); font-size:12px; cursor:pointer; transition:all .15s; }
+.btn-ghost:hover { border-color:var(--muted); color:var(--text); }
+#recommStatus { font-size: 12px; color: var(--muted); }
+.sub-profile-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 20px;
+  background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.3);
+  color: #a78bfa;
+  margin-left: 8px;
+}
+.recomm-progress {
+  display: none;
+  margin-top: 8px;
+  max-width: 520px;
+}
+.recomm-progress.visible { display: block; }
+.recomm-progress-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.recomm-progress-track {
+  height: 8px;
+  background: var(--surface2);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.recomm-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--purple));
+  transition: width .25s ease;
+}
+.recomm-progress.indeterminate .recomm-progress-fill {
+  width: 35%;
+  animation: recomm-progress-slide 1.2s ease-in-out infinite;
+}
+@keyframes recomm-progress-slide {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
+}
+.recomm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.recomm-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+  display: flex; flex-direction: column;
+  position: relative;
+}
+.recomm-dismiss {
+  position: absolute; top: 6px; right: 6px; z-index: 2;
+  background: rgba(0,0,0,.55); border: none; color: #fff;
+  width: 22px; height: 22px; border-radius: 50%;
+  font-size: 11px; cursor: pointer; display: flex;
+  align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .15s;
+}
+.recomm-card:hover .recomm-dismiss { opacity: 1; }
+.recomm-dismiss:hover { background: var(--red); }
+.recomm-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.recomm-card-img {
+  width: 100%; aspect-ratio: 460/215;
+  object-fit: cover; background: var(--surface2);
+}
+.recomm-card-body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.recomm-card-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recomm-card-row  { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.score-badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 20px;
+  background: rgba(63,185,80,.15); border: 1px solid rgba(63,185,80,.3); color: var(--green);
+  font-weight: 600;
+}
+.discount-badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 20px;
+  background: rgba(227,179,65,.15); border: 1px solid rgba(227,179,65,.3); color: var(--yellow);
+  font-weight: 600;
+}
+.price-badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 20px;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+}
+.score-breakdown {
+  margin-top: 4px;
+  display: flex; flex-direction: column; gap: 3px;
+  border-top: 1px solid var(--border); padding-top: 6px;
+}
+.bd-row {
+  display: grid; grid-template-columns: 90px 1fr 32px;
+  align-items: center; gap: 4px; font-size: 10px; color: var(--muted);
+}
+.bd-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-bar-wrap { background: var(--surface2); border-radius: 3px; height: 4px; overflow: hidden; }
+.bd-bar      { height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s; }
+.bd-val      { text-align: right; font-variant-numeric: tabular-nums; }
+.bd-excluded { color: var(--border); font-style: italic; grid-column: 2 / -1; }
+.steam-btn {
+  margin-top: auto;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  width: 100%;
+  transition: all .15s;
+}
+.steam-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Detail panel ──────────────────────────────────────────────── */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+#overlay.visible { opacity: 1; pointer-events: all; }
+#detailPanel {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: min(500px, 100vw);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  z-index: 101;
+  overflow-y: auto;
+  transform: translateX(100%);
+  transition: transform .25s ease;
+}
+#detailPanel.open { transform: translateX(0); }
+.detail-header-img {
+  width: 100%;
+  aspect-ratio: 460/215;
+  object-fit: cover;
+  background: var(--surface2);
+}
+.detail-body { padding: 20px; }
+.detail-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+.detail-close {
+  position: absolute;
+  top: 12px; right: 12px;
+  background: rgba(0,0,0,.6);
+  border: none;
+  color: #fff;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s;
+}
+.detail-close:hover { background: var(--red); }
+.detail-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.meta-pill {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.meta-pill.highlight { border-color: rgba(88,166,255,.4); color: var(--accent); }
+.detail-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 16px;
+  max-height: 80px;
+  overflow: hidden;
+  position: relative;
+}
+.detail-achievements {
+  margin: -2px 0 16px;
+}
+.detail-achievements-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.detail-achievements-line {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.detail-achievements-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid var(--border);
+}
+.detail-achievements-badge.success {
+  color: #22c55e;
+  border-color: rgba(34,197,94,.35);
+  background: rgba(34,197,94,.12);
+}
+.detail-achievements-badge.info {
+  color: var(--accent);
+  border-color: rgba(88,166,255,.35);
+  background: rgba(88,166,255,.12);
+}
+.detail-achievements-badge.warning {
+  color: #f59e0b;
+  border-color: rgba(245,158,11,.35);
+  background: rgba(245,158,11,.12);
+}
+.detail-achievements-bar {
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface2);
+}
+.detail-achievements-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #58a6ff 0%, #8b5cf6 100%);
+}
+.detail-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.detail-tags-wrap {
+  margin-bottom: 14px;
+}
+.detail-tags-toggle {
+  margin-top: 8px;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 0;
+  cursor: pointer;
+}
+.detail-tags-toggle:hover { text-decoration: underline; }
+.reco-detail-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.reco-detail-copy {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.reco-detail-block + .reco-detail-block {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.reco-detail-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.reco-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.reco-detail-tag {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(88,166,255,.35);
+  background: rgba(88,166,255,.12);
+  color: var(--accent);
+}
+.reco-detail-tag.negative {
+  border-color: rgba(239,68,68,.35);
+  background: rgba(239,68,68,.12);
+  color: #ef4444;
+  text-decoration: line-through;
+}
+.reco-detail-facts {
+  display: grid;
+  gap: 8px;
+}
+.reco-detail-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.reco-detail-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.reco-detail-fact.muted { color: var(--muted); }
+.reco-detail-fact.negative { color: #ef4444; }
+.reco-detail-fact.positive { color: #22c55e; }
+
+/* ── Rating UI ──────────────────────────────────────────────────── */
+.rating-area {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 16px;
+}
+.stars-input { display: flex; gap: 2px; margin-bottom: 10px; user-select: none; }
+.star-wrap {
+  position: relative;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-block;
+}
+.star-wrap .star-bg { color: var(--border); display: block; }
+.star-wrap .star-fg {
+  position: absolute;
+  inset: 0;
+  color: var(--yellow);
+  overflow: hidden;
+  width: 0%;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.star-half {
+  position: absolute;
+  top: 0; height: 100%; width: 50%;
+}
+.star-half.left  { left: 0; }
+.star-half.right { left: 50%; }
+#ratingComment {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 13px;
+  resize: vertical;
+  min-height: 64px;
+  outline: none;
+  margin-bottom: 10px;
+}
+#ratingComment:focus { border-color: var(--accent); }
+#saveRatingBtn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s;
+}
+#saveRatingBtn:hover { background: var(--accent-h); }
+#ratingSaved {
+  font-size: 12px;
+  color: var(--green);
+  margin-left: 10px;
+  opacity: 0;
+  transition: opacity .3s;
+}
+#ratingSaved.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ───────────────────────────────────────────────── -->
+<div id="topbar">
+  <div class="logo">S<span>R</span></div>
+  <div class="tabs">
+    <button class="tab active" data-section="library">Biblioteca</button>
+    <button class="tab" data-section="recommendations">Recomendaciones</button>
+    <button class="tab" data-section="stats">Estadísticas</button>
+    <button class="tab" data-section="lists">Listas</button>
+  </div>
+  <div class="spacer"></div>
+  <div id="summary-bar">
+    <span><strong id="sbGames">—</strong> juegos</span>
+    <span><strong id="sbHours">—</strong> horas</span>
+    <span><strong id="sbRated">—</strong> valorados</span>
+  </div>
+  <button id="syncBtn" onclick="startUpdate()"
+    style="-webkit-app-region:no-drag;background:none;border:1px solid var(--border);
+           color:var(--muted);border-radius:var(--radius);padding:4px 12px;
+           font-size:12px;transition:all .15s;cursor:pointer"
+    title="Actualizar biblioteca desde Steam">
+    Actualizar
+  </button>
+</div>
+
+<!-- Barra de progreso compacta para actualizaciones -->
+<div id="updateToast">
+  <div style="flex:1">
+    <div style="margin-bottom:3px">
+      <span id="updateStatus">Actualizando...</span>
+      <span id="updateCounter" style="margin-left:8px"></span>
+    </div>
+    <div style="background:var(--surface2);border-radius:2px;height:3px">
+      <div id="updateBar"></div>
+    </div>
+  </div>
+  <button class="update-cancel" onclick="/* no cancellation, just UI */">En progreso...</button>
+</div>
+
+<!-- Modal gestor de listas -->
+<div class="modal-overlay" id="listModal" style="display:none" onclick="closeListModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      Gestionar listas
+      <button onclick="closeListModal()">✕</button>
+    </div>
+    <div class="modal-body" id="listModalBody"></div>
+    <div class="modal-footer">
+      <input id="newListInput" placeholder="Nombre de la nueva lista..." maxlength="40"
+        onkeydown="if(event.key==='Enter') createListFromModal()">
+      <button class="btn-primary" onclick="createListFromModal()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main ──────────────────────────────────────────────────── -->
+<div id="main">
+
+  <!-- Library -->
+  <div class="section active" id="section-library">
+    <!-- Fetch screen (visible cuando no hay datos) -->
+    <div id="fetchScreen">
+      <!-- Estado inicial: botón de arranque -->
+      <div id="fetchIdle" class="fetch-hero">
+        <div class="fetch-logo-big">SR</div>
+        <h2>Conecta tu biblioteca de Steam</h2>
+        <p>Descarga tus juegos con metadata completa (géneros, tags, Metacritic, horas jugadas). Puede tardar varios minutos según el tamaño de tu biblioteca.</p>
+        <div id="fetchSetupCard" class="fetch-setup-card" style="display:none">
+          <div class="fetch-setup-title">Configuración inicial</div>
+          <div class="fetch-setup-grid">
+            <div class="fetch-setup-field">
+              <label for="setupSteamId">Steam ID64</label>
+              <input id="setupSteamId" type="text" placeholder="7656119..." autocomplete="off">
+            </div>
+            <div class="fetch-setup-field">
+              <label for="setupApiKey">Steam Web API Key</label>
+              <input id="setupApiKey" type="password" placeholder="Pega aquí tu API key" autocomplete="off">
+            </div>
+          </div>
+          <div class="fetch-setup-help">
+            Se guardan localmente para este usuario en <code id="setupDataDir">data/</code>.
+          </div>
+        </div>
+        <button id="fetchStartBtn" onclick="startFetch()">Obtener mi biblioteca</button>
+        <div id="fetchError"></div>
+      </div>
+      <!-- Estado activo: progreso -->
+      <div id="fetchActive" class="fetch-progress-wrap" style="display:none">
+        <div class="fetch-player" id="fetchPlayerName"></div>
+        <div class="fetch-status-row">
+          <span id="fetchStatusText">Iniciando...</span>
+          <span id="fetchCounter"></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="fetch-current" id="fetchCurrentGame"></div>
+        <div class="fetch-log" id="fetchLog"></div>
+      </div>
+    </div>
+
+    <!-- Filtros de biblioteca -->
+    <div class="filter-row" id="libFilterRow">
+      <span class="filter-row-label">Ocultar</span>
+      <span class="fchip" data-filter="hideFree"       onclick="toggleFilter(this)">Juegos gratuitos</span>
+      <span class="fchip" data-filter="hideZeroHours"  onclick="toggleFilter(this)">Sin horas jugadas</span>
+      <span class="fchip" data-filter="hideEarlyAccess"  onclick="toggleFilter(this)">Early Access</span>
+      <span class="fchip" id="showHiddenChip" onclick="toggleShowHidden(this)">Mostrar ocultos</span>
+      <button class="btn-ghost" onclick="openSharedModal()" style="padding:4px 10px">Biblioteca compartida</button>
+      <select class="fchip-select" id="minMcLib" onchange="saveFilters();applyFilters()">
+        <option value="0">Cualquier Metacritic</option>
+        <option value="60">Metacritic ≥ 60</option>
+        <option value="70">Metacritic ≥ 70</option>
+        <option value="80">Metacritic ≥ 80</option>
+        <option value="90">Metacritic ≥ 90</option>
+      </select>
+    </div>
+
+    <div id="toolbar">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zm-5.44 1.406a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Buscar juego...">
+      </div>
+      <select class="filter" id="sourceFilter">
+        <option value="all">Toda la biblioteca</option>
+        <option value="owned">Mi biblioteca</option>
+        <option value="shared">Biblioteca compartida</option>
+      </select>
+      <select class="filter" id="genreFilter"><option value="">Todos los géneros</option></select>
+      <select class="filter" id="sortSelect">
+        <option value="hours">Más jugados</option>
+        <option value="name">Nombre A–Z</option>
+        <option value="rating">Valoración</option>
+        <option value="recent">Recientes (2 sem)</option>
+      </select>
+      <span id="resultCount"></span>
+    </div>
+    <div id="gamesGrid"></div>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="section" id="section-recommendations">
+    <div class="recomm-controls">
+      <!-- Panel: Para ti — juegos poco o nada jugados de tu biblioteca -->
+      <div class="mode-panel visible" id="panelForYou">
+        <div class="filter-row">
+          <span class="filter-row-label">Lista</span>
+          <select class="fchip-select" id="libListSelect" onchange="onLibListChange(this.value)" style="min-width:180px">
+            <option value="">Toda la biblioteca</option>
+          </select>
+        </div>
+        <div class="filter-row" style="margin-top:10px">
+          <span class="filter-row-label">Ocultar</span>
+          <span class="fchip" data-filter="hideEarlyAccess" onclick="toggleFilter(this)">Early Access</span>
+        </div>
+      </div>
+
+      <!-- Perfil de recomendación -->
+      <div class="profile-row">
+        <span class="profile-row-label">Perfil</span>
+        <select class="fchip-select" id="recommProfileSelect" onchange="onProfileChange(this.value)" style="min-width:170px">
+          <option value="balanced">Equilibrado</option>
+          <option value="relax">Algo relajante</option>
+          <option value="explore">Sorpréndeme</option>
+          <option value="value">Mejor valor</option>
+          <option value="custom">Personalizado…</option>
+        </select>
+      </div>
+
+      <div class="profile-row">
+        <span class="profile-row-label">Sub‑perfiles</span>
+        <select class="fchip-select" id="subProfileSelect" onchange="onSubProfileChange(this.value)" style="min-width:220px">
+          <option value="">Cargando…</option>
+        </select>
+        <span id="subProfileTags" class="badge" style="max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+      </div>
+
+      <!-- Sliders de pesos personalizados -->
+      <div class="weights-panel" id="customWeightsPanel" style="display:none">
+        <div class="weights-grid">
+          <span class="weight-label" id="wLabel1">—</span>
+          <input type="range" class="weight-slider" id="wSlider1" min="0" max="100" value="40" oninput="onWeightInput()">
+          <span class="weight-val" id="wVal1">40%</span>
+
+          <span class="weight-label" id="wLabel2">—</span>
+          <input type="range" class="weight-slider" id="wSlider2" min="0" max="100" value="30" oninput="onWeightInput()">
+          <span class="weight-val" id="wVal2">30%</span>
+
+          <span class="weight-label" id="wLabel3">—</span>
+          <input type="range" class="weight-slider" id="wSlider3" min="0" max="100" value="15" oninput="onWeightInput()">
+          <span class="weight-val" id="wVal3">15%</span>
+
+          <span class="weight-label" id="wLabel4">—</span>
+          <input type="range" class="weight-slider" id="wSlider4" min="0" max="100" value="15" oninput="onWeightInput()">
+          <span class="weight-val" id="wVal4">15%</span>
+        </div>
+        <div class="weights-sum-warn" id="weightsSumWarn" style="display:none">⚠ Los pesos no suman 100%</div>
+      </div>
+
+      <!-- Acción -->
+      <div class="recomm-actions" style="margin-top:14px">
+        <button id="runRecommBtn" onclick="runRecommender()">Buscar recomendaciones</button>
+        <span id="recommStatus"></span>
+        <button class="btn-ghost" id="notIntBtn" onclick="openNotInterestedModal()" style="margin-left:auto;display:none">
+          Descartados (<span id="notIntCount">0</span>)
+        </button>
+      </div>
+      <div class="recomm-progress" id="recommProgress">
+        <div class="recomm-progress-row">
+          <span id="recommProgressText">Actualizando catálogo…</span>
+          <span id="recommProgressCount"></span>
+        </div>
+        <div class="recomm-progress-track">
+          <div class="recomm-progress-fill" id="recommProgressFill"></div>
+        </div>
+      </div>
+    </div>
+    <div class="recomm-grid" id="recommList"></div>
+  </div>
+
+  <!-- Modal: juegos descartados -->
+  <div id="notIntModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:400;align-items:center;justify-content:center" onclick="closeNotIntModal(event)">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:min(520px,92vw);max-height:75vh;display:flex;flex-direction:column;overflow:hidden">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:600">Juegos descartados</span>
+        <button onclick="document.getElementById('notIntModal').style.display='none'" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1">✕</button>
+      </div>
+      <div id="notIntList" style="overflow-y:auto;flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- Modal: biblioteca compartida -->
+  <div id="sharedModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:400;align-items:center;justify-content:center" onclick="closeSharedModal(event)">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:min(560px,92vw);max-height:75vh;display:flex;flex-direction:column;overflow:hidden">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:600">Biblioteca compartida</span>
+        <button onclick="document.getElementById('sharedModal').style.display='none'" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1">✕</button>
+      </div>
+      <div style="padding:16px 20px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:12px;color:var(--muted)">Pegá SteamID64 o vanity (uno por línea).</div>
+        <textarea id="sharedIdsInput" rows="6" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:10px;font-size:12px;resize:vertical"></textarea>
+        <div id="sharedProgressWrap" style="display:none;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
+            <span id="sharedProgressLabel">Preparando...</span>
+            <span id="sharedProgressCounter"></span>
+          </div>
+          <div style="width:100%;height:8px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;overflow:hidden">
+            <div id="sharedProgressBar" style="width:0%;height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width .2s ease"></div>
+          </div>
+        </div>
+        <div id="sharedStatus" style="font-size:12px;color:var(--muted)"></div>
+      </div>
+      <div style="padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn-ghost" onclick="document.getElementById('sharedModal').style.display='none'">Cerrar</button>
+        <button class="btn-primary" onclick="saveSharedFriends()">Guardar</button>
+        <button class="btn-primary" id="sharedFetchBtn" onclick="fetchSharedLibrary()">Actualizar compartidos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="section" id="section-stats">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="genre-chart">
+      <div class="section-title">Géneros en tu biblioteca</div>
+      <div id="genreChart"></div>
+    </div>
+    <div>
+      <div class="section-title">Top 15 juegos más jugados</div>
+      <table class="top-games" id="topGamesTable"><tbody></tbody></table>
+    </div>
+    <div class="taste-profile-section">
+      <div class="section-title">Perfil de gustos</div>
+      <div class="taste-controls">
+        <div class="taste-controls-top">
+          <div class="taste-controls-copy">
+            <div class="taste-controls-title">Sensibilidad temporal</div>
+            <div class="taste-controls-sub">Ajusta cuánto pesa lo reciente frente a tu historial largo. Un valor menor hace que el sistema reaccione más rápido a tus cambios de gusto.</div>
+          </div>
+          <div class="taste-col-badge" id="halfLifeBadge">12 meses</div>
+        </div>
+        <label class="taste-slider-label">
+          <span>Ventana de memoria</span>
+          <span id="halfLifeValue" class="taste-slider-value">12 meses</span>
+        </label>
+        <input type="range" id="halfLifeSlider" min="3" max="36" value="12" step="1"
+               class="taste-slider" oninput="onHalfLifeChange(this.value)">
+        <p class="taste-hint">Valor menor = el sistema prioriza más lo que jugaste recientemente.</p>
+        <p class="taste-achievement-note">Los logros desbloqueados amplifican hasta un 35% el peso de cada juego en tu perfil.</p>
+      </div>
+      <div class="taste-columns-3" id="tasteColumns">
+        <div class="taste-col">
+          <div class="taste-col-header">
+            <div class="taste-col-title">Por tiempo jugado</div>
+          </div>
+          <div class="taste-col-sub">Tu base histórica, ponderada por cuánto y qué tan recientemente jugaste.</div>
+          <div id="tasteRaw" class="taste-tags-list"></div>
+        </div>
+        <div class="taste-col">
+          <div class="taste-col-header">
+            <div class="taste-col-title">Por tus ratings</div>
+          </div>
+          <div class="taste-col-sub">Impacto real sobre el perfil final por tus valoraciones explícitas. Con los pesos actuales, el máximo teórico aquí es ±30%.</div>
+          <div id="tasteRatings" class="taste-tags-list"></div>
+        </div>
+        <div class="taste-col combined">
+          <div class="taste-col-header">
+            <div class="taste-col-title" id="tasteDecayTitle">Perfil combinado</div>
+            <div class="taste-col-badge" id="tasteDecayBadge">12m</div>
+          </div>
+          <div class="taste-col-sub">La señal final que usa el recomendador. Aquí se mezclan historial, ratings y penalizaciones activas.</div>
+          <div class="taste-combined-grid">
+            <div class="taste-subsection">
+              <div class="taste-subsection-title positive">Más fuerte</div>
+              <div id="tasteDecayPos" class="taste-tags-list"></div>
+            </div>
+            <div class="taste-subsection">
+              <div class="taste-subsection-title negative">Penalizado</div>
+              <div id="tasteDecayNeg" class="taste-tags-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="tasteSuppressed" class="taste-suppressed-box" style="display:none">
+        <div class="taste-suppressed-title">Tags suprimidos</div>
+        <p class="taste-suppressed-copy">Estos tipos de juegos se penalizan directamente en tus recomendaciones porque chocan con tu perfil combinado actual.</p>
+        <div id="tasteSuppressedTags" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+      <div id="tasteAchievements" class="taste-achievements-box" style="display:none">
+        <div class="taste-achievements-title">Impacto de logros</div>
+        <div id="tasteAchievementsStats" class="taste-achievements-stats"></div>
+        <div id="tasteAchievementsBoosts" class="taste-achievements-boosts"></div>
+      </div>
+    </div>
+    <div class="feedback-profile-section">
+      <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
+        <span>Tu perfil aprendido</span>
+        <button class="feedback-reset-btn" onclick="resetFeedback()">Resetear</button>
+      </div>
+      <p class="feedback-desc" id="feedbackDesc">El sistema aprende automáticamente de tus acciones (ratings, listas, descartes).</p>
+      <div class="feedback-columns" id="feedbackColumns">
+        <div class="feedback-col">
+          <div class="feedback-col-title positive">Favoritos detectados</div>
+          <div id="feedbackPositive" class="feedback-tags-list"></div>
+        </div>
+        <div class="feedback-col">
+          <div class="feedback-col-title negative">Rechazados detectados</div>
+          <div id="feedbackNegative" class="feedback-tags-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lists -->
+  <div class="section" id="section-lists">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+      <button class="btn-primary" onclick="openListModal()" style="font-size:12px;padding:6px 14px">
+        Gestionar listas
+      </button>
+    </div>
+    <div id="pilesContainer"></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ── Detail panel ──────────────────────────────────────────── -->
+<div id="overlay" onclick="closeDetail()"></div>
+<div id="detailPanel">
+  <button class="detail-close" onclick="closeDetail()">✕</button>
+  <img id="dImg" class="detail-header-img" src="" alt="">
+  <div class="detail-body">
+    <div class="detail-title" id="dTitle"></div>
+    <div class="detail-meta" id="dMeta"></div>
+    <div class="detail-achievements" id="dAchievements" style="display:none"></div>
+    <div class="detail-desc" id="dDesc"></div>
+    <div class="detail-tags-wrap">
+      <div class="tags" id="dTags"></div>
+      <button id="dTagsToggle" class="detail-tags-toggle" style="display:none" onclick="toggleDetailTags(event)">Ver más tags</button>
+    </div>
+
+    <!-- Motivo recomendación -->
+    <div id="recoExplainSection" style="display:none;margin-bottom:14px">
+      <div class="detail-section-title" style="margin-bottom:8px">Por qué se recomendó</div>
+      <div id="dRecoWhy" style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px"></div>
+      <div id="dRecoExtra"></div>
+      <div id="dRecoBreakdown"></div>
+      <button id="detailSteamBtn" class="steam-btn" style="width:100%;margin-top:12px" onclick="openCurrentDetailStore(event)">Ver en Steam →</button>
+    </div>
+
+    <!-- Lista -->
+    <div id="detailListSection" style="margin-bottom:14px">
+      <div class="detail-section-title" style="margin-bottom:8px">Agregar a lista</div>
+      <div class="list-selector" id="listSelector"></div>
+    </div>
+
+    <!-- DLCs -->
+    <div id="dlcSection" style="display:none;margin-bottom:14px">
+      <div class="detail-section-title" style="margin-bottom:8px">DLCs del juego</div>
+      <div class="dlc-list" id="dlcList"></div>
+    </div>
+
+    <!-- Visibilidad -->
+    <button id="hideGameBtn" onclick="toggleHideGame()"
+      style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;
+             padding:6px 14px;font-size:12px;width:100%;margin-bottom:14px;transition:all .15s">
+    </button>
+
+    <!-- Rating -->
+    <div class="rating-area" id="ratingArea">
+      <div class="detail-section-title">Tu valoración</div>
+      <div class="stars-input" id="starsInput">
+        <div class="star-wrap" data-pos="1"><span class="star-bg">★</span><span class="star-fg">★</span><span class="star-half left"></span><span class="star-half right"></span></div>
+        <div class="star-wrap" data-pos="2"><span class="star-bg">★</span><span class="star-fg">★</span><span class="star-half left"></span><span class="star-half right"></span></div>
+        <div class="star-wrap" data-pos="3"><span class="star-bg">★</span><span class="star-fg">★</span><span class="star-half left"></span><span class="star-half right"></span></div>
+        <div class="star-wrap" data-pos="4"><span class="star-bg">★</span><span class="star-fg">★</span><span class="star-half left"></span><span class="star-half right"></span></div>
+        <div class="star-wrap" data-pos="5"><span class="star-bg">★</span><span class="star-fg">★</span><span class="star-half left"></span><span class="star-half right"></span></div>
+      </div>
+      <div id="starValueLabel" style="font-size:12px;color:var(--muted);margin-bottom:8px;min-height:16px"></div>
+      <textarea id="ratingComment" placeholder="Comentario opcional..."></textarea>
+      <div style="display:flex;align-items:center">
+        <button id="saveRatingBtn" onclick="saveRating()">Guardar</button>
+        <span id="ratingSaved">✓ Guardado</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Loading spinner ───────────────────────────────────────── -->
+<div id="loadingSpinner"><div class="spinner"></div></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────
+let allGames    = [];
+let ratings     = {};
+let filtered    = [];
+let hiddenGames = new Set();
+// gameLists = { lists: [{id, name}], assignments: {appid: [list_id, ...]} }
+let gameLists      = { lists: [], assignments: {} };
+let notInterested  = new Set();
+let notInterestedMeta = new Map();
+let appConfig = { steam_id: '', steam_api_key: '', configured: false, data_dir: '' };
+let showHidden   = false;
+let isUpdateMode = false;
+let currentAppid  = null;
+let currentRating = 0;
+let currentDetailGame = null;
+let currentDetailMode = 'library';
+let lastRecommendations = [];
+let detailTagsExpanded = false;
+
+function detailMetaHTML(g, isLibrary) {
+  const meta = [];
+  if (isLibrary && g.playtime_hours) meta.push({label: `${g.playtime_hours}h jugadas`, hi: true});
+  if (isLibrary && g.playtime_2weeks_hours) meta.push({label: `${g.playtime_2weeks_hours}h esta semana`, hi: false});
+  if (g.metacritic) meta.push({label: `Metacritic ${g.metacritic}`, hi: true});
+  if (g.price_usd !== undefined) meta.push({label: g.is_free ? 'Gratis' : `$${g.price_usd}`, hi: false});
+  if ((g.developers||[]).length) meta.push({label: g.developers[0], hi: false});
+  if (g.release_date) meta.push({label: g.release_date, hi: false});
+  return meta.map(m => `<span class="meta-pill${m.hi?' highlight':''}">${esc(m.label)}</span>`).join('');
+}
+
+function achievementBadgeHTML(ratio) {
+  if (ratio >= 0.8) return '<span class="detail-achievements-badge success">Casi completado</span>';
+  if (ratio >= 0.4) return '<span class="detail-achievements-badge info">En progreso</span>';
+  if (ratio >= 0.1) return '<span class="detail-achievements-badge warning">Empezado</span>';
+  return '';
+}
+
+function renderDetailAchievements(g, mode = 'library') {
+  const el = document.getElementById('dAchievements');
+  if (!el) return;
+
+  const total = Number(g.achievements_total || 0);
+  const unlocked = Number(g.achievements_unlocked || 0);
+  const ratio = Math.max(0, Math.min(1, Number(g.achievement_ratio || 0)));
+
+  if (mode !== 'library' || total <= 0) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+
+  el.style.display = '';
+  el.innerHTML = `
+    <div class="detail-achievements-copy">
+      <span class="detail-achievements-line">${unlocked} / ${total} logros · ${Math.round(ratio * 100)}%</span>
+      ${achievementBadgeHTML(ratio)}
+    </div>
+    <div class="detail-achievements-bar">
+      <div class="detail-achievements-fill" style="width:${(ratio * 100).toFixed(1)}%"></div>
+    </div>
+  `;
+}
+
+function getDisplayTags(g, limit = 8) {
+  const rawTags = (g.tags && g.tags.length ? g.tags : (g.genres || [])).filter(Boolean);
+  const seen = new Set();
+  let tags = rawTags.filter(tag => {
+    const key = String(tag).trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const generic = new Set([
+    'action', 'acción', 'adventure', 'aventura', 'rpg', 'indie',
+    'singleplayer', 'multiplayer', 'co-op', 'online co-op',
+    'third person', 'third-person', 'shooter', 'violent',
+  ]);
+
+  const specific = tags.filter(tag => !generic.has(String(tag).trim().toLowerCase()));
+  if (specific.length >= 3) {
+    tags = tags.filter(tag => !generic.has(String(tag).trim().toLowerCase()) || specific.includes(tag));
+  }
+
+  return tags.slice(0, limit);
+}
+
+function getAllDisplayTags(g) {
+  const rawTags = (g.tags && g.tags.length ? g.tags : (g.genres || [])).filter(Boolean);
+  const seen = new Set();
+  return rawTags.filter(tag => {
+    const key = String(tag).trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function buildRecommendationWhy(g) {
+  const bd = g.score_breakdown || {};
+  const isRetomar = g.mode === 'retomar';
+  const matchedTags = Array.isArray(bd.top_matching_tags) && bd.top_matching_tags.length
+    ? bd.top_matching_tags.slice(0, 3)
+    : getDisplayTags(g, 3);
+  const reasons = [];
+
+  if (isRetomar) {
+    if ((g.playtime_hours || 0) < 0.5) reasons.push('Está prácticamente sin tocar en tu biblioteca.');
+    else reasons.push(`Solo lo jugaste ${(g.playtime_hours || 0).toFixed(1)}h, así que todavía tiene margen para sorprenderte.`);
+    if ((bd.affinity?.raw || 0) >= 0.35 && matchedTags.length) reasons.push(`Encaja con tus gustos en etiquetas como ${matchedTags.join(', ')}.`);
+    if ((bd.rating?.raw || 0) >= 0.6) reasons.push('Tus ratings de juegos parecidos también lo favorecen.');
+    else if (bd.rating?.excluded) reasons.push('No había suficientes ratings tuyos relacionados como para apoyarse mucho en esa señal.');
+    if ((bd.trend?.raw || 0) >= 0.25) reasons.push('Además coincide con lo que vienes jugando recientemente.');
+    if ((bd.metacritic?.raw || 0) >= 0.65) reasons.push('También suma una señal externa de calidad bastante sólida.');
+  } else {
+    if ((bd.affinity?.raw || 0) >= 0.35 && matchedTags.length) reasons.push(`Coincide con tus gustos en etiquetas como ${matchedTags.join(', ')}.`);
+    if ((bd.rating?.raw || 0) >= 0.6) reasons.push('Tus valoraciones previas empujan esta recomendación.');
+    else if (bd.rating?.excluded) reasons.push('No había suficientes ratings tuyos para usar esa señal con mucha fuerza.');
+    if ((bd.trend?.raw || 0) >= 0.25) reasons.push('También se alinea con lo que vienes jugando recientemente.');
+    if ((bd.metacritic?.raw || 0) >= 0.65) reasons.push('Trae una señal de calidad externa bastante buena.');
+    if ((bd.discount?.pct || 0) > 0) reasons.push(`Además tiene un descuento activo de ${bd.discount.pct}%.`);
+    if ((bd.ignored?.raw || 0) > 0.2) reasons.push('Se penalizó un poco por parecerse a juegos que ya descartaste.');
+  }
+
+  return reasons.length
+    ? reasons.join(' ')
+    : isRetomar
+      ? 'Aparece por una combinación de afinidad con tu perfil, tus ratings y lo poco que lo jugaste hasta ahora.'
+      : 'Aparece por una combinación de afinidad, calidad externa y señales de tu historial.';
+}
+
+function buildRecommendationExtra(g) {
+  const bd = g.score_breakdown || {};
+  const isRetomar = g.mode === 'retomar';
+  const topTags = Array.isArray(bd.top_matching_tags) ? bd.top_matching_tags : [];
+  const allTags = getDisplayTags(g, 12);
+  const suppressed = !!bd.suppressed_tag_penalty;
+  const similar = bd.similar_rated_game;
+  const facts = [];
+
+  if (similar?.name) {
+    const stars = `${'★'.repeat(similar.rating || 0)}${'☆'.repeat(Math.max(0, 5 - (similar.rating || 0)))}`;
+    const sharedTagHtml = Array.isArray(similar.shared_tags) && similar.shared_tags.length
+      ? `<div class="reco-detail-tags" style="margin-top:6px">
+           ${similar.shared_tags.map(tag => `<span class="reco-detail-tag">${esc(tag)}</span>`).join('')}
+         </div>`
+      : '';
+    facts.push(`<div class="reco-detail-fact">
+      <span class="reco-detail-dot"></span>
+      <span>
+        Se parece a <strong>${esc(similar.name)}</strong>, que valoraste con ${esc(stars)}.
+        ${sharedTagHtml}
+      </span>
+    </div>`);
+  }
+
+  if (!isRetomar && (bd.variety?.raw ?? 1) < 1) {
+    facts.push(`<div class="reco-detail-fact muted">
+      <span class="reco-detail-dot"></span>
+      <span>Se ajustó a la baja por variedad: comparte género o etiquetas con recomendaciones muy recientes.</span>
+    </div>`);
+  } else if (!isRetomar && bd.variety) {
+    facts.push(`<div class="reco-detail-fact positive">
+      <span class="reco-detail-dot"></span>
+      <span>Aporta variedad frente a lo que venía saliendo en tu lote actual.</span>
+    </div>`);
+  }
+
+  if (isRetomar) {
+    if ((g.playtime_hours || 0) < 2) {
+      facts.push(`<div class="reco-detail-fact muted">
+        <span class="reco-detail-dot"></span>
+        <span>Todavía no superó el umbral de 2 horas, así que el sistema lo trata como un juego al que aún no le diste una oportunidad real.</span>
+      </div>`);
+    }
+
+    if ((bd.trend?.raw || 0) > 0.25) {
+      facts.push(`<div class="reco-detail-fact positive">
+        <span class="reco-detail-dot"></span>
+        <span>Sus etiquetas conectan con tu actividad reciente, por eso sube en el modo “Jugar a continuación”.</span>
+      </div>`);
+    }
+  }
+
+  if (!isRetomar && (bd.discount?.pct || 0) > 0) {
+    facts.push(`<div class="reco-detail-fact positive">
+      <span class="reco-detail-dot"></span>
+      <span>Tiene un descuento activo de ${bd.discount.pct}%.</span>
+    </div>`);
+  }
+
+  if (bd.rating?.excluded) {
+    facts.push(`<div class="reco-detail-fact muted">
+      <span class="reco-detail-dot"></span>
+      <span>No había suficientes ratings tuyos relacionados como para usar esa señal con más fuerza.</span>
+    </div>`);
+  }
+
+  if ((bd.dislike?.raw || 0) > 0.15) {
+    facts.push(`<div class="reco-detail-fact negative">
+      <span class="reco-detail-dot"></span>
+      <span>Se penalizó por etiquetas que históricamente valoraste peor.</span>
+    </div>`);
+  }
+
+  if (!isRetomar && (bd.ignored?.raw || 0) > 0.15) {
+    facts.push(`<div class="reco-detail-fact negative">
+      <span class="reco-detail-dot"></span>
+      <span>Se parece a juegos que descartaste manualmente, así que su score se redujo.</span>
+    </div>`);
+  }
+
+  if (!isRetomar && suppressed) {
+    facts.push(`<div class="reco-detail-fact negative">
+      <span class="reco-detail-dot"></span>
+      <span>Toca tags que tu perfil tiene suprimidos, por eso el score final fue recortado.</span>
+    </div>`);
+  }
+
+  const matchingTagHtml = topTags.length
+    ? `<div class="reco-detail-block">
+         <div class="reco-detail-label">Tags que hicieron match</div>
+         <div class="reco-detail-tags">
+           ${topTags.map(tag => `<span class="reco-detail-tag">${esc(tag)}</span>`).join('')}
+         </div>
+       </div>`
+    : '';
+
+  const negativeTags = !isRetomar && suppressed
+    ? allTags.filter(tag => !topTags.includes(tag)).slice(0, 4)
+    : [];
+
+  const suppressedTagHtml = negativeTags.length
+    ? `<div class="reco-detail-block">
+         <div class="reco-detail-label">Tags penalizados</div>
+         <div class="reco-detail-tags">
+           ${negativeTags.map(tag => `<span class="reco-detail-tag negative">${esc(tag)}</span>`).join('')}
+         </div>
+       </div>`
+    : '';
+
+  const factsHtml = facts.length
+    ? `<div class="reco-detail-block">
+         <div class="reco-detail-label">Más contexto</div>
+         <div class="reco-detail-facts">${facts.join('')}</div>
+       </div>`
+    : '';
+
+  if (!matchingTagHtml && !suppressedTagHtml && !factsHtml) return '';
+
+  return `<div class="reco-detail-card">
+    ${matchingTagHtml}
+    ${suppressedTagHtml}
+    ${factsHtml}
+  </div>`;
+}
+
+function renderDetailTags(g, mode = 'library') {
+  const tagsEl = document.getElementById('dTags');
+  const toggleEl = document.getElementById('dTagsToggle');
+  if (!tagsEl || !toggleEl) return;
+
+  const allTags = getAllDisplayTags(g);
+  const limit = mode === 'recommendation' ? 10 : 12;
+  const visibleTags = detailTagsExpanded ? allTags : allTags.slice(0, limit);
+
+  tagsEl.innerHTML = visibleTags.map(t => `<span class="tag">${esc(t)}</span>`).join('');
+
+  const shouldToggle = mode === 'recommendation' && allTags.length > limit;
+  toggleEl.style.display = shouldToggle ? '' : 'none';
+  if (shouldToggle) {
+    toggleEl.textContent = detailTagsExpanded
+      ? 'Ver menos tags'
+      : `Ver más tags (${allTags.length - limit} más)`;
+  }
+}
+
+function toggleDetailTags(event) {
+  if (event) event.stopPropagation();
+  if (!currentDetailGame) return;
+  detailTagsExpanded = !detailTagsExpanded;
+  renderDetailTags(currentDetailGame, currentDetailMode);
+}
+
+function populateDetailPanel(g, mode = 'library') {
+  currentDetailGame = g;
+  currentDetailMode = mode;
+  currentAppid = g.appid;
+  currentRating = 0;
+  detailTagsExpanded = false;
+
+  document.getElementById('dImg').src = g.header_image || '';
+  document.getElementById('dTitle').textContent = g.name;
+  document.getElementById('dMeta').innerHTML = detailMetaHTML(g, mode === 'library');
+  renderDetailAchievements(g, mode);
+  document.getElementById('dDesc').textContent = g.short_desc || '';
+  renderDetailTags(g, mode);
+
+  const isLibrary = mode === 'library';
+  document.getElementById('detailListSection').style.display = isLibrary ? '' : 'none';
+  document.getElementById('hideGameBtn').style.display = isLibrary ? '' : 'none';
+  document.getElementById('ratingArea').style.display = isLibrary ? '' : 'none';
+  document.getElementById('recoExplainSection').style.display = isLibrary ? 'none' : '';
+
+  if (isLibrary) {
+    const rat = ratings[String(g.appid)];
+    currentRating = rat ? rat.rating : 0;
+    renderStarButtons(currentRating);
+    document.getElementById('ratingComment').value = rat ? rat.comment || '' : '';
+    document.getElementById('ratingSaved').classList.remove('show');
+    document.getElementById('dRecoExtra').innerHTML = '';
+    updateHideBtn();
+    renderListSelector();
+    loadAndRenderDlcs(g.appid);
+  } else {
+    document.getElementById('dlcSection').style.display = 'none';
+    document.getElementById('dRecoWhy').textContent = buildRecommendationWhy(g);
+    document.getElementById('dRecoExtra').innerHTML = buildRecommendationExtra(g);
+    document.getElementById('dRecoBreakdown').innerHTML = breakdownHTML(g.score_breakdown, true);
+  }
+
+  document.getElementById('overlay').classList.add('visible');
+  document.getElementById('detailPanel').classList.add('open');
+}
+
+// ── Init ─────────────────────────────────────────────────────
+window.addEventListener('pywebviewready', init);
+// Fallback for dev/reload when already injected:
+if (window.pywebview) init();
+
+async function init() {
+  showSpinner(true);
+
+  try {
+    const [games, rats, hidden, lists, notInt, config] = await Promise.all([
+      pywebview.api.load_games(),
+      pywebview.api.load_ratings(),
+      pywebview.api.load_hidden(),
+      pywebview.api.load_lists(),
+      pywebview.api.load_not_interested(),
+      pywebview.api.load_app_config(),
+    ]);
+    hiddenGames   = new Set((Array.isArray(hidden) ? hidden : []).map(Number));
+    const notIntItems = Array.isArray(notInt) ? notInt : [];
+    notInterested = new Set(notIntItems.map(item => Number(item?.appid ?? item)));
+    notInterestedMeta = new Map(
+      notIntItems.map(item => {
+        const appid = Number(item?.appid ?? item);
+        return [appid, {
+          appid,
+          name: item?.name || `Juego #${appid}`,
+          header_image: item?.header_image || '',
+        }];
+      })
+    );
+    gameLists     = (lists && lists.lists) ? lists : { lists: [], assignments: {} };
+    appConfig = (config && typeof config === 'object')
+      ? { ...appConfig, ...config }
+      : appConfig;
+    renderFetchSetup();
+    allGames = Array.isArray(games) ? games : [];
+    ratings  = (rats && typeof rats === 'object') ? rats : {};
+
+    if (allGames.length === 0) {
+      showFetchScreen();
+    } else {
+      hideFetchScreen();
+      buildGenreFilter();
+      loadFilters();
+      applyFilters();
+      renderStats();
+      updateSummaryBar();
+      // Cargar etiquetas útiles en el panel de recomendaciones
+      
+      await loadSubProfiles();
+      renderLists();
+      renderLibListChips();
+      updateNotIntBtn();
+      updateWeightLabels();
+      // Restaurar perfil de recomendaciones guardado
+      const savedProfile = await pywebview.api.load_recomm_profile();
+      if (savedProfile) {
+        const sel = document.getElementById('recommProfileSelect');
+        if (sel) {
+          sel.value = savedProfile.profile;
+          recommProfile = savedProfile.profile;
+          const isCustom = savedProfile.profile === 'custom';
+          document.getElementById('customWeightsPanel').style.display = isCustom ? '' : 'none';
+          if (Array.isArray(savedProfile.weights) && savedProfile.weights.length === 4) {
+            savedProfile.weights.forEach((v, idx) => {
+              document.getElementById(`wSlider${idx + 1}`).value = v;
+              document.getElementById(`wVal${idx + 1}`).textContent = v + '%';
+            });
+          }
+          if (savedProfile.half_life_months) {
+            const hl = Math.round(Number(savedProfile.half_life_months) || 12);
+            const slider = document.getElementById('halfLifeSlider');
+            const value = document.getElementById('halfLifeValue');
+            const badge = document.getElementById('halfLifeBadge');
+            const decayBadge = document.getElementById('tasteDecayBadge');
+            if (slider) slider.value = hl;
+            if (value) value.textContent = `${hl} meses`;
+            if (badge) badge.textContent = `${hl} meses`;
+            if (decayBadge) decayBadge.textContent = `${hl}m`;
+          }
+          updateWeightLabels();
+        }
+      }
+    }
+  } catch(e) {
+    console.error('init error', e);
+    showFetchScreen();
+  }
+  showSpinner(false);
+}
+
+async function loadSubProfiles() {
+  if (!pywebview?.api?.get_sub_profiles) return;
+  try {
+    const res = await pywebview.api.get_sub_profiles();
+    if (Array.isArray(res)) {
+      subProfiles = res;
+    } else if (res && Array.isArray(res.profiles)) {
+      subProfiles = res.profiles;
+    } else {
+      subProfiles = [];
+    }
+  } catch (e) {
+    subProfiles = [];
+  }
+  renderSubProfiles();
+}
+
+function renderSubProfiles() {
+  const sel = document.getElementById('subProfileSelect');
+  const tags = document.getElementById('subProfileTags');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const optAuto = document.createElement('option');
+  optAuto.value = '';
+  optAuto.textContent = 'Auto (según actividad reciente)';
+  sel.appendChild(optAuto);
+  if (!subProfiles.length) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Sin sub‑perfiles';
+    sel.appendChild(opt);
+    if (tags) tags.textContent = '';
+    return;
+  }
+  subProfiles.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.name || '';
+    const label = p.label || p.name || 'Perfil';
+    opt.textContent = `${label} (${(p.tags || []).length} tags)`;
+    sel.appendChild(opt);
+  });
+  sel.value = selectedSubProfile || '';
+  if (tags) {
+    if (selectedSubProfile) {
+      const current = subProfiles.find(p => p.name === selectedSubProfile);
+      tags.textContent = current?.tags?.join(', ') || '';
+    } else {
+      tags.textContent = subProfiles[0]?.tags?.join(', ') || '';
+    }
+  }
+}
+
+function onSubProfileChange(value) {
+  const tags = document.getElementById('subProfileTags');
+  if (!tags) return;
+  selectedSubProfile = value || '';
+  saveFilters();
+  if (!value) {
+    tags.textContent = subProfiles[0]?.tags?.join(', ') || '';
+    return;
+  }
+  const profile = subProfiles.find(p => p.name === value);
+  tags.textContent = profile?.tags?.join(', ') || '';
+}
+
+function showFetchScreen() {
+  document.getElementById('fetchScreen').style.display = 'flex';
+  document.getElementById('toolbar').style.display = 'none';
+  document.getElementById('gamesGrid').innerHTML = '';
+  renderFetchSetup();
+}
+function hideFetchScreen() {
+  document.getElementById('fetchScreen').style.display = 'none';
+  document.getElementById('toolbar').style.display = 'flex';
+}
+
+function renderFetchSetup() {
+  const card = document.getElementById('fetchSetupCard');
+  const steamIdInput = document.getElementById('setupSteamId');
+  const apiKeyInput = document.getElementById('setupApiKey');
+  const dataDir = document.getElementById('setupDataDir');
+  const startBtn = document.getElementById('fetchStartBtn');
+  if (!card || !steamIdInput || !apiKeyInput || !startBtn) return;
+
+  steamIdInput.value = appConfig.steam_id || '';
+  apiKeyInput.value = appConfig.steam_api_key || '';
+  if (dataDir) dataDir.textContent = appConfig.data_dir || 'data/';
+
+  const configured = !!(appConfig.steam_id && appConfig.steam_api_key);
+  card.style.display = configured ? 'none' : 'block';
+  startBtn.textContent = configured ? 'Obtener mi biblioteca' : 'Guardar y obtener mi biblioteca';
+}
+
+async function openSharedModal() {
+  const modal = document.getElementById('sharedModal');
+  const input = document.getElementById('sharedIdsInput');
+  const status = document.getElementById('sharedStatus');
+  if (status) status.textContent = '';
+  if (pywebview?.api?.load_shared_friends) {
+    const res = await pywebview.api.load_shared_friends();
+    const list = Array.isArray(res) ? res : (res?.friends || []);
+    if (input) input.value = (list || []).join('\n');
+  }
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeSharedModal(event) {
+  if (event && event.target.id !== 'sharedModal') return;
+  const modal = document.getElementById('sharedModal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function saveSharedFriends() {
+  const input = document.getElementById('sharedIdsInput');
+  const status = document.getElementById('sharedStatus');
+  if (!input || !pywebview?.api?.save_shared_friends) return;
+  const ids = input.value.split('\n').map(s => s.trim()).filter(Boolean);
+  const res = await pywebview.api.save_shared_friends(ids);
+  if (status) status.textContent = res?.error ? `Error: ${res.error}` : `Guardado: ${res.count || ids.length} IDs`;
+}
+
+async function fetchSharedLibrary() {
+  const status = document.getElementById('sharedStatus');
+  const btn = document.getElementById('sharedFetchBtn');
+  const wrap = document.getElementById('sharedProgressWrap');
+  const bar = document.getElementById('sharedProgressBar');
+  const label = document.getElementById('sharedProgressLabel');
+  const counter = document.getElementById('sharedProgressCounter');
+  if (!pywebview?.api?.fetch_shared_library) return;
+  if (btn) btn.disabled = true;
+  if (wrap) wrap.style.display = 'flex';
+  if (bar) bar.style.width = '0%';
+  if (label) label.textContent = 'Preparando importación...';
+  if (counter) counter.textContent = '';
+  if (status) status.textContent = 'Actualizando biblioteca compartida...';
+  const res = await pywebview.api.fetch_shared_library();
+  if (btn) btn.disabled = false;
+  if (status) status.textContent = res?.error
+    ? `Error: ${res.error}`
+    : `Listo. Juegos compartidos: ${res.total || 0}. Nuevos: ${res.new_entries || 0}, reutilizados: ${res.reused_entries || 0}.`;
+  await init();
+}
+
+window.onSharedFetchStart = function(message) {
+  const wrap = document.getElementById('sharedProgressWrap');
+  const bar = document.getElementById('sharedProgressBar');
+  const label = document.getElementById('sharedProgressLabel');
+  const counter = document.getElementById('sharedProgressCounter');
+  const status = document.getElementById('sharedStatus');
+  if (wrap) wrap.style.display = 'flex';
+  if (bar) bar.style.width = '0%';
+  if (label) label.textContent = message || 'Preparando importación...';
+  if (counter) counter.textContent = '';
+  if (status) status.textContent = '';
+};
+
+window.onSharedFetchProgress = function(current, total, gameName) {
+  const bar = document.getElementById('sharedProgressBar');
+  const label = document.getElementById('sharedProgressLabel');
+  const counter = document.getElementById('sharedProgressCounter');
+  const safeTotal = Math.max(1, total || 1);
+  const pct = Math.round((Math.max(0, current || 0) / safeTotal) * 100);
+  if (bar) bar.style.width = `${Math.min(100, pct)}%`;
+  if (counter) counter.textContent = `${Math.max(0, current || 0)} / ${safeTotal}`;
+  if (label) label.textContent = gameName || 'Procesando juegos compartidos...';
+};
+
+window.onSharedFetchComplete = function(payload) {
+  const bar = document.getElementById('sharedProgressBar');
+  const label = document.getElementById('sharedProgressLabel');
+  const counter = document.getElementById('sharedProgressCounter');
+  if (bar) bar.style.width = '100%';
+  if (label) label.textContent = 'Importación completada';
+  if (counter) counter.textContent = `${payload?.total || 0} juegos`;
+};
+
+window.onSharedFetchError = function(message) {
+  const btn = document.getElementById('sharedFetchBtn');
+  const label = document.getElementById('sharedProgressLabel');
+  const status = document.getElementById('sharedStatus');
+  if (btn) btn.disabled = false;
+  if (label) label.textContent = 'Importación detenida';
+  if (status) status.textContent = `Error: ${message || 'No se pudo importar la biblioteca compartida.'}`;
+};
+
+async function saveAppConfigFromForm() {
+  const steamId = document.getElementById('setupSteamId')?.value?.trim() || '';
+  const apiKey = document.getElementById('setupApiKey')?.value?.trim() || '';
+
+  if (!steamId || !apiKey) {
+    const err = document.getElementById('fetchError');
+    err.textContent = 'Completa tu Steam ID64 y tu Steam Web API Key para continuar.';
+    err.style.display = 'block';
+    return false;
+  }
+
+  const res = await pywebview.api.save_app_config(steamId, apiKey);
+  if (res?.error) {
+    const err = document.getElementById('fetchError');
+    err.textContent = 'No se pudo guardar la configuración: ' + res.error;
+    err.style.display = 'block';
+    return false;
+  }
+
+  appConfig = {
+    ...appConfig,
+    steam_id: steamId,
+    steam_api_key: apiKey,
+    configured: true,
+  };
+  renderFetchSetup();
+  return true;
+}
+
+async function startFetch() {
+  isUpdateMode = false;
+  if (!appConfig.configured) {
+    const ok = await saveAppConfigFromForm();
+    if (!ok) return;
+  }
+  document.getElementById('fetchStartBtn').disabled = true;
+  document.getElementById('fetchError').style.display = 'none';
+  document.getElementById('fetchIdle').style.display = 'none';
+  document.getElementById('fetchActive').style.display = 'block';
+  document.getElementById('fetchStatusText').textContent = 'Conectando con Steam...';
+  await pywebview.api.start_fetch();
+}
+
+async function startUpdate() {
+  isUpdateMode = true;
+  if (!appConfig.configured) {
+    showFetchScreen();
+    document.getElementById('updateToast').classList.remove('visible');
+    const btn = document.getElementById('syncBtn');
+    btn.disabled = false;
+    btn.textContent = 'Actualizar';
+    const err = document.getElementById('fetchError');
+    err.textContent = 'Antes de actualizar, configura tu Steam ID64 y tu Steam API Key.';
+    err.style.display = 'block';
+    return;
+  }
+  const btn = document.getElementById('syncBtn');
+  btn.disabled = true;
+  btn.textContent = 'Actualizando...';
+  document.getElementById('updateToast').classList.add('visible');
+  document.getElementById('updateStatus').textContent = 'Conectando con Steam...';
+  document.getElementById('updateBar').style.width = '0%';
+  await pywebview.api.start_fetch();
+}
+
+// Callbacks llamados desde Python vía evaluate_js()
+window.onFetchProfile = function(name) {
+  document.getElementById('fetchPlayerName').textContent = name ? `Hola, ${name}` : '';
+};
+
+window.onFetchProgress = function(current, total, gameName) {
+  const pct = Math.round(current / total * 100);
+  if (isUpdateMode) {
+    document.getElementById('updateBar').style.width = pct + '%';
+    document.getElementById('updateStatus').textContent = `${pct}% — ${gameName}`;
+    document.getElementById('updateCounter').textContent = `${current}/${total}`;
+  } else {
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('fetchCounter').textContent = `${current} / ${total}`;
+    document.getElementById('fetchStatusText').textContent = `Descargando... ${pct}%`;
+    document.getElementById('fetchCurrentGame').textContent = gameName;
+    const log = document.getElementById('fetchLog');
+    const entry = document.createElement('div');
+    entry.className = 'fetch-log-entry new';
+    entry.textContent = `[${current}/${total}] ${gameName}`;
+    log.insertBefore(entry, log.firstChild);
+    setTimeout(() => entry.classList.remove('new'), 800);
+    while (log.children.length > 30) log.removeChild(log.lastChild);
+  }
+};
+
+window.onFetchComplete = function() {
+  if (isUpdateMode) {
+    document.getElementById('updateBar').style.width = '100%';
+    document.getElementById('updateStatus').textContent = 'Actualización completada';
+    document.getElementById('updateCounter').textContent = '';
+    const btn = document.getElementById('syncBtn');
+    btn.disabled = false;
+    btn.textContent = 'Actualizar';
+    setTimeout(() => {
+      document.getElementById('updateToast').classList.remove('visible');
+      init();
+    }, 1200);
+  } else {
+    document.getElementById('fetchStatusText').textContent = '¡Descarga completada!';
+    document.getElementById('progressFill').style.width = '100%';
+    setTimeout(init, 800);
+  }
+};
+
+window.onFetchError = function(msg) {
+  if (isUpdateMode) {
+    document.getElementById('updateToast').classList.remove('visible');
+    document.getElementById('syncBtn').disabled = false;
+    document.getElementById('syncBtn').textContent = 'Actualizar';
+    alert('Error al actualizar: ' + msg);
+  } else {
+    document.getElementById('fetchActive').style.display = 'none';
+    document.getElementById('fetchIdle').style.display = 'block';
+    document.getElementById('fetchStartBtn').disabled = false;
+    const err = document.getElementById('fetchError');
+    err.textContent = 'Error: ' + msg;
+    err.style.display = 'block';
+  }
+};
+
+// Called from native menu "Actualizar datos"
+window.refreshData = init;
+
+// ── Tabs ─────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('section-' + btn.dataset.section).classList.add('active');
+  });
+});
+
+// ── Filters ──────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+document.getElementById('genreFilter').addEventListener('change', () => { saveFilters(); applyFilters(); });
+document.getElementById('sourceFilter').addEventListener('change', () => { saveFilters(); applyFilters(); });
+document.getElementById('sortSelect').addEventListener('change', () => { saveFilters(); applyFilters(); });
+
+function buildGenreFilter() {
+  // Acumula géneros + tags con deduplicación case-insensitive.
+  // Evita duplicados por español/inglés (ej. "Action" y "Acción").
+  const counts    = {};   // label_lower → count
+  const canonical = {};   // label_lower → primera forma encontrada
+
+  allGames.forEach(g => {
+    [...(g.genres || []), ...(g.tags || [])].forEach(label => {
+      const key = label.trim().toLowerCase();
+      if (!key) return;
+      if (!canonical[key]) canonical[key] = label.trim();
+      counts[key] = (counts[key] || 0) + 1;
+    });
+  });
+
+  const sorted = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key]) => canonical[key]);
+
+  const sel = document.getElementById('genreFilter');
+  while (sel.options.length > 1) sel.remove(1);
+  sorted.forEach(label => {
+    const opt = document.createElement('option');
+    opt.value = label;
+    opt.textContent = label;
+    sel.appendChild(opt);
+  });
+}
+
+function applyFilters() {
+  const q     = document.getElementById('searchInput').value.toLowerCase();
+  const genre = document.getElementById('genreFilter').value;
+  const sort  = document.getElementById('sortSelect').value;
+  const source = document.getElementById('sourceFilter')?.value || 'all';
+
+  filtered = allGames.filter(g => {
+    const matchQ = !q || g.name.toLowerCase().includes(q);
+    // Buscar en géneros Y tags para cubrir todas las etiquetas del filtro
+    const allLabels = [...(g.genres || []), ...(g.tags || [])];
+    const matchG = !genre || allLabels.some(l => l.toLowerCase() === genre.toLowerCase());
+    const src = g.library_source || 'owned';
+    const matchS = source === 'all' || source === src;
+    return matchQ && matchG && matchS && passesLibFilter(g);
+  });
+
+  if (sort === 'hours')  filtered.sort((a,b) => (b.playtime_hours||0) - (a.playtime_hours||0));
+  if (sort === 'name')   filtered.sort((a,b) => a.name.localeCompare(b.name));
+  if (sort === 'rating') filtered.sort((a,b) => (ratings[b.appid]?.rating||0) - (ratings[a.appid]?.rating||0));
+  if (sort === 'recent') filtered.sort((a,b) => (b.playtime_2weeks_hours||0) - (a.playtime_2weeks_hours||0));
+
+  renderLibrary(filtered);
+  document.getElementById('resultCount').textContent =
+    filtered.length !== allGames.length ? `${filtered.length} de ${allGames.length}` : `${allGames.length} juegos`;
+}
+
+// ── Library ───────────────────────────────────────────────────
+function renderLibrary(games) {
+  const grid = document.getElementById('gamesGrid');
+  if (!games.length) {
+    if (!allGames.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+        <h2>Biblioteca vacía</h2>
+        <p>Todavía no hay datos. Ejecuta el fetcher para obtener tu biblioteca de Steam:</p>
+        <p><code>python steam_fetcher.py</code></p>
+      </div>`;
+    } else {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+        <h2>Sin resultados</h2><p>Prueba con otro filtro o búsqueda.</p>
+      </div>`;
+    }
+    return;
+  }
+  grid.innerHTML = games.map(g => cardHTML(g)).join('');
+}
+
+function cardHTML(g) {
+  const hours = g.playtime_hours || 0;
+  const rat   = ratings[String(g.appid)];
+  const stars = rat ? starsStr(rat.rating, 11) : '';
+  const displayTags = getDisplayTags(g, 3);
+  const genres = displayTags.map(t => `<span class="tag">${esc(t)}</span>`).join('');
+  const img = g.header_image || '';
+  const isHidden = hiddenGames.has(Number(g.appid));
+  const source = g.library_source === 'shared' ? `<span class="badge">Compartido</span>` : '';
+  return `<div class="card${isHidden ? ' hidden-game' : ''}" onclick="showDetail(${g.appid})">
+    <img class="card-img" src="${esc(img)}" alt="${esc(g.name)}" loading="lazy"
+      onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22460%22 height=%22215%22><rect width=%22460%22 height=%22215%22 fill=%22%2321262d%22/></svg>'">
+    <button class="card-hide-btn" title="${isHidden ? 'Mostrar en biblioteca' : 'Ocultar'}"
+      onclick="event.stopPropagation();quickHide(${g.appid},this)">${isHidden ? '👁' : '✕'}</button>
+    <div class="card-body">
+      <div class="card-name" title="${esc(g.name)}">${esc(g.name)}</div>
+      <div class="card-meta">
+        <span class="badge hours">${hours}h</span>
+        ${g.metacritic ? `<span class="badge">MC ${g.metacritic}</span>` : ''}
+        ${source}
+      </div>
+      <div class="tags">${genres}</div>
+      ${stars ? `<div class="card-stars">${stars}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+// ── Detail panel ─────────────────────────────────────────────
+function showDetail(appid) {
+  const g = allGames.find(x => x.appid == appid);
+  if (!g) return;
+  populateDetailPanel(g, 'library');
+}
+
+function closeDetail() {
+  document.getElementById('overlay').classList.remove('visible');
+  document.getElementById('detailPanel').classList.remove('open');
+  currentAppid = null;
+  currentDetailGame = null;
+  currentDetailMode = 'library';
+}
+
+function showRecommendationDetail(appid) {
+  const g = lastRecommendations.find(x => Number(x.appid) === Number(appid));
+  if (!g) return;
+  populateDetailPanel(g, 'recommendation');
+}
+
+function openCurrentDetailStore(event) {
+  if (event) event.stopPropagation();
+  if (!currentDetailGame) return;
+  openStore(currentDetailGame.appid);
+}
+
+// ── Star rating ───────────────────────────────────────────────
+document.querySelectorAll('.star-half').forEach(zone => {
+  const wrap = zone.closest('.star-wrap');
+  const pos  = parseInt(wrap.dataset.pos);
+  const val  = zone.classList.contains('left') ? pos - 0.5 : pos;
+
+  zone.addEventListener('mouseover', () => renderStarButtons(val));
+  zone.addEventListener('mouseout',  () => renderStarButtons(currentRating));
+  zone.addEventListener('click', () => {
+    currentRating = val;
+    renderStarButtons(val);
+  });
+});
+
+function renderStarButtons(value) {
+  document.querySelectorAll('.star-wrap').forEach(wrap => {
+    const pos = parseInt(wrap.dataset.pos);
+    const fg  = wrap.querySelector('.star-fg');
+    if      (value >= pos)       fg.style.width = '100%';
+    else if (value >= pos - 0.5) fg.style.width = '50%';
+    else                         fg.style.width = '0%';
+  });
+  const lbl = document.getElementById('starValueLabel');
+  if (lbl) lbl.textContent = value > 0 ? `${value} / 5` : '';
+}
+
+async function saveRating() {
+  if (!currentAppid || currentRating === 0) return;
+  const comment = document.getElementById('ratingComment').value;
+  await pywebview.api.save_rating(currentAppid, currentRating, comment);
+  ratings[String(currentAppid)] = {rating: currentRating, comment};
+  const saved = document.getElementById('ratingSaved');
+  saved.classList.add('show');
+  setTimeout(() => saved.classList.remove('show'), 2000);
+  updateSummaryBar();
+  applyFilters(); // re-render card stars
+}
+
+// ── Recommendations ───────────────────────────────────────────
+let recommListFilter = null;   // null = toda la biblioteca
+let recommProfile    = 'balanced';
+
+function showRecommProgress(message, current = 0, total = 0) {
+  const box = document.getElementById('recommProgress');
+  const fill = document.getElementById('recommProgressFill');
+  const text = document.getElementById('recommProgressText');
+  const count = document.getElementById('recommProgressCount');
+  if (!box || !fill || !text || !count) return;
+
+  box.classList.add('visible');
+  text.textContent = message || 'Actualizando catálogo…';
+
+  if (total > 0) {
+    const pct = Math.max(0, Math.min(100, Math.round((current / total) * 100)));
+    box.classList.remove('indeterminate');
+    fill.style.width = pct + '%';
+    fill.style.transform = 'translateX(0)';
+    count.textContent = `${current}/${total}`;
+  } else {
+    box.classList.add('indeterminate');
+    fill.style.width = '35%';
+    count.textContent = '';
+  }
+}
+
+function hideRecommProgress() {
+  const box = document.getElementById('recommProgress');
+  const fill = document.getElementById('recommProgressFill');
+  const text = document.getElementById('recommProgressText');
+  const count = document.getElementById('recommProgressCount');
+  if (!box || !fill || !text || !count) return;
+  box.classList.remove('visible', 'indeterminate');
+  fill.style.width = '0%';
+  fill.style.transform = 'translateX(0)';
+  text.textContent = 'Actualizando catálogo…';
+  count.textContent = '';
+}
+
+  
+
+// Etiquetas de pesos
+const WEIGHT_LABELS = ['Afinidad género', 'Tus ratings', 'Metacritic', 'Tendencia reciente'];
+
+// Valores de pesos por perfil (enteros 0–100)
+const PROFILE_WEIGHTS = {
+  balanced: [40, 30, 15, 15],
+  relax:    [50, 35,  5, 10],
+  explore:  [15, 10, 25, 50],
+  value:    [35, 30, 20, 15],
+};
+
+function saveRecommProfile() {
+  const weights = [1,2,3,4].map(i => Number(document.getElementById(`wSlider${i}`).value));
+  const halfLife = Number(document.getElementById('halfLifeSlider')?.value || 12);
+  pywebview.api.save_recomm_profile(recommProfile, weights, halfLife);
+}
+
+function onProfileChange(val) {
+  recommProfile = val;
+  const isCustom = val === 'custom';
+  document.getElementById('customWeightsPanel').style.display = isCustom ? '' : 'none';
+  if (!isCustom) {
+    const w = PROFILE_WEIGHTS[val] || PROFILE_WEIGHTS.balanced;
+    [1,2,3,4].forEach((i, idx) => {
+      document.getElementById(`wSlider${i}`).value = w[idx];
+      document.getElementById(`wVal${i}`).textContent = w[idx] + '%';
+    });
+  }
+  updateWeightLabels();
+  saveRecommProfile();
+}
+
+function updateWeightLabels() {
+  const labels = WEIGHT_LABELS;
+  [1,2,3,4].forEach((i, idx) => {
+    document.getElementById(`wLabel${i}`).textContent = labels[idx];
+  });
+}
+
+function onWeightInput() {
+  const vals = [1,2,3,4].map(i => Number(document.getElementById(`wSlider${i}`).value));
+  const sum  = vals.reduce((a, b) => a + b, 0);
+  [1,2,3,4].forEach((i, idx) => {
+    document.getElementById(`wVal${i}`).textContent = vals[idx] + '%';
+  });
+  document.getElementById('weightsSumWarn').style.display = sum !== 100 ? '' : 'none';
+  saveRecommProfile();
+}
+
+function getCustomWeights() {
+  if (recommProfile !== 'custom') return null;
+  const vals = [1,2,3,4].map(i => Number(document.getElementById(`wSlider${i}`).value));
+  const sum  = vals.reduce((a, b) => a + b, 0);
+  if (sum === 0) return null;
+  return { w1: vals[0]/100, w2: vals[1]/100, w3: vals[2]/100, w4: vals[3]/100 };
+}
+
+function renderLibListChips() {
+  const sel = document.getElementById('libListSelect');
+  if (!sel) return;
+  const lists = gameLists.lists || [];
+  let changed = false;
+  if (recommListFilter && !lists.some(l => l.id === recommListFilter)) {
+    recommListFilter = null;
+    changed = true;
+  }
+  sel.innerHTML =
+    `<option value="">Toda la biblioteca</option>` +
+    lists.map(l => `<option value="${esc(l.id)}"${recommListFilter === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
+  if (changed) saveFilters();
+}
+
+function onLibListChange(listId) {
+  recommListFilter = listId || null;
+  saveFilters();
+}
+
+async function runRecommender() {
+  const btn    = document.getElementById('runRecommBtn');
+  const list   = document.getElementById('recommList');
+  const status = document.getElementById('recommStatus');
+
+  btn.disabled    = true;
+  list.innerHTML  = '';
+  hideRecommProgress();
+
+  btn.textContent = 'Buscando en tu biblioteca...';
+  status.textContent = `Buscando juegos sin jugar${recommListFilter ? ` en lista seleccionada` : ' en tu biblioteca'}...`;
+
+  try {
+    const resultsResp = await pywebview.api.run_recommender_library(
+      recommListFilter,
+      40,
+      recommProfile === 'custom' ? 'balanced' : recommProfile,
+      getCustomWeights(),
+      selectedSubProfile || ''
+    );
+
+    let results = resultsResp;
+
+    // Manejar formato {results, meta} del backend
+    let meta = null;
+    if (results && !Array.isArray(results) && Array.isArray(results.results)) {
+      meta    = results.meta || null;
+      results = results.results;
+    }
+
+      if (!Array.isArray(results)) {
+        const msg = results?.error || 'Respuesta inesperada del servidor.';
+        list.innerHTML = `<div class="empty-state"><h2>Error</h2><p>${esc(msg)}</p></div>`;
+        status.textContent = '';
+      } else {
+        results = results.filter(g => passesRecommFilter(g));
+        lastRecommendations = results.slice();
+        if (results.length === 0) {
+          lastRecommendations = [];
+          list.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+            <h2>Sin resultados</h2>
+            <p>No hay juegos sin jugar en esta selección.</p>
+          </div>`;
+        } else {
+          list.innerHTML = results.map(g => recommCardHTML(g, false)).join('');
+        }
+        let statusText = results.length ? `${results.length} resultados` : '';
+        if (meta && meta.candidate_hours_limit) {
+          statusText += ` · hasta ${meta.candidate_hours_limit}h`;
+        }
+        status.textContent = statusText;
+      // Badge de sub-perfil activo
+      const existingBadge = document.getElementById('subProfileBadge');
+      if (existingBadge) existingBadge.remove();
+      if (meta && meta.active_sub_label) {
+        const icons = { inmersivo: '🎭', competitivo: '⚔️', casual: '🌿', desafio: '💀' };
+        const icon = icons[meta.active_sub_profile] || '🎮';
+        const tags = Array.isArray(meta.active_sub_tags) && meta.active_sub_tags.length
+          ? meta.active_sub_tags.join(', ')
+          : '';
+        const tooltip = tags
+          ? `Modo detectado por actividad reciente en: ${tags}`
+          : 'Modo detectado según tu actividad reciente';
+        const badge = document.createElement('span');
+        badge.id = 'subProfileBadge';
+        badge.className = 'sub-profile-badge';
+        badge.title = tooltip;
+        badge.textContent = `${icon} ${meta.active_sub_label}`;
+        if (tags) {
+          const hint = document.createElement('span');
+          hint.style.cssText = 'font-size:10px; opacity:.7; margin-left:4px;';
+          hint.textContent = `· ${tags}`;
+          badge.appendChild(hint);
+        }
+        status.after(badge);
+      }
+    }
+  } catch(e) {
+    list.innerHTML = `<div class="empty-state"><h2>Error</h2><p>${esc(String(e))}</p></div>`;
+    status.textContent = '';
+    lastRecommendations = [];
+    hideRecommProgress();
+  }
+
+  hideRecommProgress();
+  btn.disabled    = false;
+  btn.textContent = 'Buscar recomendaciones';
+}
+
+function breakdownHTML(bd, isPurchase) {
+  if (!bd) return '';
+  void isPurchase;
+  const keys = ['affinity', 'rating', 'metacritic', 'trend', 'sub_profile', 'sub_profile_core', 'sub_profile_noncore'];
+  const labels = ['Afinidad', 'Mis ratings', 'Metacritic', 'Tendencia', 'Sub‑perfil', 'Sub‑perfil core', 'Sub‑perfil no‑core'];
+
+  const rows = keys.map((k, i) => {
+    const comp = bd[k];
+    if (!comp) return '';
+    if (comp.excluded) {
+      return `<div class="bd-row">
+        <span class="bd-label">${labels[i]}</span>
+        <span class="bd-excluded">sin datos — excluido</span>
+      </div>`;
+    }
+    const rawVal = comp.raw || 0;
+    const pct  = Math.round(rawVal * 100);
+    const cont = Math.round((comp.contribution || 0) * 1000) / 10;
+    if (k === 'sub_profile_core' || k === 'sub_profile_noncore') {
+      return `<div class="bd-row" title="${labels[i]}: ${rawVal} tags × ${Math.round(comp.weight*100)}% = ${cont.toFixed(1)}%">
+        <span class="bd-label">${labels[i]}</span>
+        <span class="bd-excluded">${rawVal} tags</span>
+      </div>`;
+    }
+    return `<div class="bd-row" title="${labels[i]}: valor ${pct}% × peso ${Math.round(comp.weight*100)}% = aporte ${cont.toFixed(1)}%">
+      <span class="bd-label">${labels[i]}</span>
+      <span class="bd-bar-wrap"><span class="bd-bar" style="width:${pct}%"></span></span>
+      <span class="bd-val">${pct}%</span>
+    </div>`;
+  }).join('');
+
+  return `<div class="score-breakdown">${rows}</div>`;
+}
+
+function recommCardHTML(g, showPrice) {
+  const score   = g.score_pct !== undefined ? g.score_pct : Math.round((g.score || 0) * 100);
+  const img     = g.header_image || '';
+  const displayTags = getDisplayTags(g, 3);
+  const genres  = displayTags.map(t => `<span class="tag">${esc(t)}</span>`).join('');
+  const disc    = g.discount_percent || 0;
+  const price   = g.is_free ? 'Gratis' : (g.price_usd ? `$${g.price_usd.toFixed(2)}` : '');
+  const origP   = g.price_original_usd && disc > 0 ? `<s style="font-size:10px;color:var(--muted)">$${g.price_original_usd.toFixed(2)}</s>` : '';
+  const bdHTML  = breakdownHTML(g.score_breakdown, showPrice);
+  const hasReason = !!g.reason_text;
+
+  return `<div class="recomm-card" data-appid="${g.appid}" onclick="showRecommendationDetail(${g.appid})">
+    <button class="recomm-dismiss" title="No me interesa" onclick="dismissRecomm(${g.appid},event)">✕</button>
+    <img class="recomm-card-img" src="${esc(img)}" alt="${esc(g.name)}" loading="lazy"
+      onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22460%22 height=%22215%22><rect width=%22460%22 height=%22215%22 fill=%22%2321262d%22/></svg>'">
+    <div class="recomm-card-body">
+      <div class="recomm-card-name" title="${esc(g.name)}">${esc(g.name)}</div>
+      <div class="recomm-card-row">
+        <span class="score-badge" title="Score relativo al mejor candidato de esta búsqueda. 100% = el más recomendado del lote actual.">★ ${score}% afinidad</span>
+        ${disc > 0 ? `<span class="discount-badge">-${disc}%</span>` : ''}
+        ${showPrice && price ? `<span class="price-badge">${origP} ${price}</span>` : ''}
+        ${hasReason ? `<button class="why-btn" onclick="event.stopPropagation();showRecommendationDetail(${g.appid})">¿Por qué?</button>` : ''}
+      </div>
+      <div class="tags">${genres}</div>
+      ${bdHTML}
+      <button class="steam-btn" onclick="event.stopPropagation();openStore(${g.appid})">Ver en Steam →</button>
+    </div>
+  </div>`;
+}
+
+async function openStore(appid) {
+  await pywebview.api.open_store_page(appid);
+}
+
+// ── Lists ─────────────────────────────────────────────────────
+// Devuelve array de list_ids del juego (multi-lista)
+function getGameListIds(appid) {
+  const val = gameLists.assignments?.[String(appid)];
+  if (!val) return [];
+  return Array.isArray(val) ? val : [val];
+}
+function isInList(appid, listId) {
+  return getGameListIds(appid).includes(listId);
+}
+function getListName(listId) {
+  return gameLists.lists?.find(l => l.id === listId)?.name || listId;
+}
+
+async function toggleGameList(listId) {
+  if (!currentAppid) return;
+  const res = await pywebview.api.toggle_list(currentAppid, listId);
+  if (res && res.lists !== undefined) {
+    if (res.lists.length > 0) gameLists.assignments[String(currentAppid)] = res.lists;
+    else delete gameLists.assignments[String(currentAppid)];
+  }
+  renderListSelector();
+  renderLists();
+}
+
+function renderListSelector() {
+  const sel = document.getElementById('listSelector');
+  if (!sel || !currentAppid) return;
+  sel.innerHTML = (gameLists.lists || []).map(lst =>
+    `<button class="list-btn${isInList(currentAppid, lst.id) ? ' active' : ''}"
+             onclick="toggleGameList('${esc(lst.id)}')">${esc(lst.name)}</button>`
+  ).join('');
+}
+
+function renderLists() {
+  const container = document.getElementById('pilesContainer');
+  if (!container) return;
+  const gameMap = Object.fromEntries(allGames.map(g => [g.appid, g]));
+  container.innerHTML = (gameLists.lists || []).map((lst, i) => {
+    const games = Object.entries(gameLists.assignments || {})
+      .filter(([, lids]) => (Array.isArray(lids) ? lids : [lids]).includes(lst.id))
+      .map(([aid]) => gameMap[Number(aid)])
+      .filter(Boolean);
+    const hasItems = games.length > 0;
+    const open     = i === 0 && hasItems;
+    return `<div class="pile">
+      <div class="pile-header" onclick="togglePile(this)">
+        <span class="pile-name">${esc(lst.name)}</span>
+        <span class="pile-count${hasItems ? ' has-items' : ''}">${games.length}</span>
+        <span class="pile-arrow${open ? ' open' : ''}">▾</span>
+      </div>
+      <div class="pile-body${open ? ' open' : ''}">
+        ${hasItems
+          ? `<div class="pile-grid">${games.map(g => cardHTML(g)).join('')}</div>`
+          : `<div class="pile-empty">Sin juegos en esta lista.</div>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── No me interesa (recomendaciones) ─────────────────────────
+function updateNotIntBtn() {
+  const count = notInterested.size;
+  const btn   = document.getElementById('notIntBtn');
+  const span  = document.getElementById('notIntCount');
+  if (btn)  btn.style.display  = count > 0 ? '' : 'none';
+  if (span) span.textContent   = count;
+}
+
+async function dismissRecomm(appid, event) {
+  event.stopPropagation();
+  const game = lastRecommendations.find(g => Number(g.appid) === Number(appid))
+    || (currentDetailGame && Number(currentDetailGame.appid) === Number(appid) ? currentDetailGame : null);
+  const res = await pywebview.api.mark_not_interested(
+    appid,
+    game?.name || null,
+    game?.header_image || null
+  );
+  notInterested.add(Number(appid));
+  const item = res?.item || {
+    appid: Number(appid),
+    name: game?.name || `Juego #${appid}`,
+    header_image: game?.header_image || '',
+  };
+  notInterestedMeta.set(Number(appid), item);
+  const card = document.querySelector(`.recomm-card[data-appid="${appid}"]`);
+  if (card) card.remove();
+  updateNotIntBtn();
+}
+
+async function restoreNotInterested(appid) {
+  await pywebview.api.unmark_not_interested(appid);
+  notInterested.delete(Number(appid));
+  notInterestedMeta.delete(Number(appid));
+  updateNotIntBtn();
+  renderNotIntList();
+}
+
+function openNotInterestedModal() {
+  renderNotIntList();
+  document.getElementById('notIntModal').style.display = 'flex';
+}
+
+function closeNotIntModal(e) {
+  if (e && e.target !== document.getElementById('notIntModal')) return;
+  document.getElementById('notIntModal').style.display = 'none';
+}
+
+function renderNotIntList() {
+  const container = document.getElementById('notIntList');
+  if (!container) return;
+  const items = [...notInterestedMeta.values()].map(item => {
+    const appid = Number(item.appid);
+    const name = esc(item.name || `Juego #${appid}`);
+    const img  = item.header_image
+      ? `<img src="${esc(item.header_image)}" style="width:80px;height:37px;object-fit:cover;border-radius:4px;flex-shrink:0">`
+      : `<div style="width:80px;height:37px;background:var(--surface2);border-radius:4px;flex-shrink:0"></div>`;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)">
+      ${img}
+      <span style="flex:1;font-size:13px">${name}</span>
+      <button class="btn-ghost" style="flex-shrink:0" onclick="restoreNotInterested(${appid})">Restaurar</button>
+    </div>`;
+  });
+  container.innerHTML = items.length
+    ? items.join('')
+    : `<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No hay juegos descartados.</p>`;
+}
+
+function togglePile(header) {
+  const body  = header.nextElementSibling;
+  const arrow = header.querySelector('.pile-arrow');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open', body.classList.contains('open'));
+}
+
+// ── List manager modal ────────────────────────────────────────
+function openListModal() {
+  renderListModal();
+  document.getElementById('listModal').style.display = 'flex';
+  document.getElementById('newListInput').value = '';
+}
+
+function closeListModal(e) {
+  if (e && e.target !== document.getElementById('listModal')) return;
+  document.getElementById('listModal').style.display = 'none';
+  renderLists();
+  renderListSelector();
+}
+
+function renderListModal() {
+  const body = document.getElementById('listModalBody');
+  const counts = {};
+  Object.values(gameLists.assignments || {}).forEach(lids => {
+    (Array.isArray(lids) ? lids : [lids]).forEach(lid => {
+      counts[lid] = (counts[lid] || 0) + 1;
+    });
+  });
+  body.innerHTML = (gameLists.lists || []).map(lst =>
+    `<div class="list-edit-item">
+       <input class="list-edit-name" value="${esc(lst.name)}" maxlength="40"
+         onblur="renameList('${esc(lst.id)}', this.value)"
+         onkeydown="if(event.key==='Enter') this.blur()">
+       <span class="list-edit-count">${counts[lst.id] || 0} juegos</span>
+       <button class="list-edit-del" onclick="deleteListFromModal('${esc(lst.id)}')"
+         title="Eliminar lista">✕</button>
+     </div>`
+  ).join('') || '<p style="color:var(--muted);font-size:13px">Sin listas. Crea una abajo.</p>';
+}
+
+async function createListFromModal() {
+  const inp  = document.getElementById('newListInput');
+  const name = inp.value.trim();
+  if (!name) return;
+  const newList = await pywebview.api.create_list(name);
+  gameLists.lists.push(newList);
+  inp.value = '';
+  renderListModal();
+  renderLibListChips();
+}
+
+async function renameList(listId, newName) {
+  newName = newName.trim();
+  if (!newName) { renderListModal(); return; }
+  await pywebview.api.rename_list(listId, newName);
+  const lst = gameLists.lists.find(l => l.id === listId);
+  if (lst) lst.name = newName;
+}
+
+async function deleteListFromModal(listId) {
+  const lst    = gameLists.lists.find(l => l.id === listId);
+  const count  = Object.values(gameLists.assignments || {}).filter(lids =>
+    (Array.isArray(lids) ? lids : [lids]).includes(listId)).length;
+  const msg    = count > 0
+    ? `¿Eliminar "${lst?.name}"? Los ${count} juegos asignados quedarán sin lista.`
+    : `¿Eliminar la lista "${lst?.name}"?`;
+  if (!confirm(msg)) return;
+  await pywebview.api.delete_list(listId);
+  gameLists.lists = gameLists.lists.filter(l => l.id !== listId);
+  Object.keys(gameLists.assignments).forEach(k => {
+    const cur = gameLists.assignments[k];
+    const arr = Array.isArray(cur) ? cur : [cur];
+    const upd = arr.filter(l => l !== listId);
+    if (upd.length) gameLists.assignments[k] = upd;
+    else delete gameLists.assignments[k];
+  });
+  if (recommListFilter === listId) recommListFilter = null;
+  saveFilters();
+  renderListModal();
+  renderLibListChips();
+}
+
+// ── DLCs ──────────────────────────────────────────────────────
+async function loadAndRenderDlcs(appid) {
+  const section = document.getElementById('dlcSection');
+  const list    = document.getElementById('dlcList');
+  section.style.display = 'none';
+  try {
+    const dlcs = await pywebview.api.get_owned_dlcs(appid);
+    if (!dlcs || dlcs.length === 0) return;
+    list.innerHTML = dlcs.map(d =>
+      `<div class="dlc-item"><span class="tag">DLC</span><span>${esc(d.name)}</span></div>`
+    ).join('');
+    section.style.display = 'block';
+  } catch(e) {}
+}
+
+// ── Filters ───────────────────────────────────────────────────
+const FILTER_KEY = 'sr_filters';
+let filters = {
+  hideFree: false,
+  hideZeroHours: false,
+  hideEarlyAccess: false,
+  showHidden: false,
+  genreFilter: '',
+  sortSelect: 'hours',
+  subProfile: '',
+  librarySource: 'all',
+};
+
+let subProfiles = [];
+let selectedSubProfile = '';
+
+function loadFilters() {
+  try {
+    const saved = {
+      ...(appConfig?.ui_filters || {}),
+      ...JSON.parse(localStorage.getItem(FILTER_KEY) || '{}'),
+    };
+    Object.assign(filters, saved);
+  } catch(e) {}
+  // Sync chips
+  document.querySelectorAll('.fchip[data-filter]').forEach(chip => {
+    chip.classList.toggle('on', !!filters[chip.dataset.filter]);
+  });
+  // Sync selects
+  const mcLib = document.getElementById('minMcLib');
+  if (mcLib && filters.minMcLib) mcLib.value = filters.minMcLib;
+  const genre = document.getElementById('genreFilter');
+  if (genre && typeof filters.genreFilter === 'string') genre.value = filters.genreFilter;
+  const source = document.getElementById('sourceFilter');
+  if (source && filters.librarySource) source.value = filters.librarySource;
+  const sort = document.getElementById('sortSelect');
+  if (sort && filters.sortSelect) sort.value = filters.sortSelect;
+  showHidden = !!filters.showHidden;
+  selectedSubProfile = typeof filters.subProfile === 'string' ? filters.subProfile : '';
+  recommListFilter = typeof filters.recommList === 'string' && filters.recommList ? filters.recommList : null;
+  const hiddenChip = document.getElementById('showHiddenChip');
+  if (hiddenChip) {
+    hiddenChip.classList.toggle('on', showHidden);
+    hiddenChip.textContent = showHidden ? 'Ocultar ocultos' : 'Mostrar ocultos';
+  }
+}
+
+function saveFilters() {
+  filters.minMcLib    = parseInt(document.getElementById('minMcLib')?.value    || 0);
+  filters.genreFilter = document.getElementById('genreFilter')?.value || '';
+  filters.librarySource = document.getElementById('sourceFilter')?.value || 'all';
+  filters.sortSelect  = document.getElementById('sortSelect')?.value || 'hours';
+  filters.showHidden  = !!showHidden;
+  filters.subProfile  = selectedSubProfile || '';
+  filters.recommList  = recommListFilter || '';
+  localStorage.setItem(FILTER_KEY, JSON.stringify(filters));
+  appConfig = { ...appConfig, ui_filters: { ...filters } };
+  if (window.pywebview?.api?.save_ui_filters) {
+    window.pywebview.api.save_ui_filters(filters);
+  }
+}
+
+function toggleFilter(chip) {
+  const key = chip.dataset.filter;
+  filters[key] = !filters[key];
+  chip.classList.toggle('on', filters[key]);
+  saveFilters();
+  applyFilters();
+}
+
+function isEarlyAccessGame(g) {
+  const labels = [
+    ...(g.categories || []),
+    ...(g.tags || []),
+  ].map(v => String(v).trim().toLowerCase());
+  return labels.includes('early access') || labels.includes('acceso anticipado');
+}
+
+function passesLibFilter(g) {
+  const isHidden = hiddenGames.has(Number(g.appid));
+  if (isHidden && !showHidden)                                                    return false;
+  if (filters.hideFree        && g.is_free)                                      return false;
+  if (filters.hideZeroHours   && (g.playtime_hours || 0) === 0)                  return false;
+  if (filters.hideEarlyAccess && isEarlyAccessGame(g))                           return false;
+  if (filters.minMcLib        && g.metacritic && g.metacritic < filters.minMcLib) return false;
+  return true;
+}
+
+function toggleShowHidden(chip) {
+  showHidden = !showHidden;
+  chip.classList.toggle('on', showHidden);
+  chip.textContent = showHidden ? 'Ocultar ocultos' : 'Mostrar ocultos';
+  saveFilters();
+  applyFilters();
+}
+
+async function quickHide(appid, btn) {
+  const isHidden = hiddenGames.has(Number(appid));
+  if (isHidden) {
+    await pywebview.api.unhide_game(appid);
+    hiddenGames.delete(Number(appid));
+  } else {
+    await pywebview.api.hide_game(appid);
+    hiddenGames.add(Number(appid));
+  }
+  applyFilters();
+}
+
+async function toggleHideGame() {
+  if (!currentAppid) return;
+  const isHidden = hiddenGames.has(Number(currentAppid));
+  if (isHidden) {
+    await pywebview.api.unhide_game(currentAppid);
+    hiddenGames.delete(Number(currentAppid));
+  } else {
+    await pywebview.api.hide_game(currentAppid);
+    hiddenGames.add(Number(currentAppid));
+  }
+  updateHideBtn();
+  applyFilters();
+}
+
+function updateHideBtn() {
+  const btn = document.getElementById('hideGameBtn');
+  if (!btn || !currentAppid) return;
+  const isHidden = hiddenGames.has(Number(currentAppid));
+  btn.textContent    = isHidden ? '👁 Mostrar en biblioteca' : '🙈 Ocultar de biblioteca';
+  btn.style.color    = isHidden ? 'var(--green)'  : 'var(--muted)';
+  btn.style.borderColor = isHidden ? 'rgba(63,185,80,.4)' : 'var(--border)';
+}
+
+function passesRecommFilter(g) {
+  if (hiddenGames.has(Number(g.appid)))   return false;
+  if (notInterested.has(Number(g.appid))) return false;
+  if (filters.hideEarlyAccess && isEarlyAccessGame(g)) return false;
+  return true;
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+function renderStats() {
+  if (!allGames.length) return;
+
+  const totalHours = allGames.reduce((s,g) => s + (g.playtime_hours||0), 0);
+  const ratedCount = Object.keys(ratings).length;
+  const avgRating  = ratedCount
+    ? (Object.values(ratings).reduce((s,r) => s + r.rating, 0) / ratedCount).toFixed(1)
+    : '—';
+  const genreSet   = new Set(allGames.flatMap(g => g.genres||[]));
+
+  document.getElementById('statsGrid').innerHTML = [
+    {val: allGames.length,           lbl: 'Juegos en biblioteca'},
+    {val: Math.round(totalHours),    lbl: 'Horas totales jugadas'},
+    {val: ratedCount,                lbl: 'Juegos valorados'},
+    {val: avgRating,                 lbl: 'Valoración media'},
+    {val: genreSet.size,             lbl: 'Géneros distintos'},
+    {val: allGames.filter(g => g.playtime_2weeks_hours > 0).length, lbl: 'Jugados esta semana'},
+  ].map(s => `<div class="stat-card"><div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`).join('');
+
+  // Genre chart
+  const counts = {};
+  allGames.forEach(g => (g.genres||[]).forEach(genre => { counts[genre] = (counts[genre]||0) + 1; }));
+  const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 20);
+  const maxC   = sorted[0]?.[1] || 1;
+  document.getElementById('genreChart').innerHTML = sorted.map(([g, c]) =>
+    `<div class="genre-row">
+      <div class="genre-label" title="${esc(g)}">${esc(g)}</div>
+      <div class="genre-bar-wrap"><div class="genre-bar" style="width:${(c/maxC*100).toFixed(1)}%"></div></div>
+      <div class="genre-count">${c}</div>
+    </div>`
+  ).join('');
+
+  // Top 15 table
+  const top = [...allGames].sort((a,b) => (b.playtime_hours||0)-(a.playtime_hours||0)).slice(0,15);
+  const maxH = top[0]?.playtime_hours || 1;
+  document.querySelector('#topGamesTable tbody').innerHTML = top.map((g,i) => {
+    const rat = ratings[String(g.appid)];
+    return `<tr>
+      <td class="rank-num">${i+1}</td>
+      <td>${esc(g.name)}</td>
+      <td>${(g.genres||[]).slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join(' ')}</td>
+      <td class="hours-bar-cell">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="hours-mini-wrap" style="flex:1"><div class="hours-mini" style="width:${((g.playtime_hours||0)/maxH*100).toFixed(1)}%"></div></div>
+          <span style="font-size:12px;color:var(--accent);white-space:nowrap">${g.playtime_hours}h</span>
+        </div>
+      </td>
+      <td style="color:var(--yellow)">${rat ? starsStr(rat.rating, 13) : ''}</td>
+    </tr>`;
+  }).join('');
+
+  // Perfil de gustos con decay
+  renderTasteProfile(parseInt(document.getElementById('halfLifeSlider')?.value || '12', 10));
+
+  // Feedback profile
+  renderFeedbackProfile();
+}
+
+let _halfLifeTimer = null;
+
+function onHalfLifeChange(val) {
+  const months = parseInt(val, 10);
+  document.getElementById('halfLifeValue').textContent = `${months} meses`;
+  const halfLifeBadge = document.getElementById('halfLifeBadge');
+  const tasteDecayBadge = document.getElementById('tasteDecayBadge');
+  if (halfLifeBadge) halfLifeBadge.textContent = `${months} meses`;
+  if (tasteDecayBadge) tasteDecayBadge.textContent = `${months}m`;
+  saveRecommProfile();
+  // Debounce: esperar 400ms tras dejar de mover el slider
+  clearTimeout(_halfLifeTimer);
+  _halfLifeTimer = setTimeout(() => renderTasteProfile(months), 400);
+}
+
+async function renderTasteProfile(halfLifeMonths) {
+  const rawEl      = document.getElementById('tasteRaw');
+  const ratingsEl  = document.getElementById('tasteRatings');
+  const decayPosEl = document.getElementById('tasteDecayPos');
+  const decayNegEl = document.getElementById('tasteDecayNeg');
+  const achWrapEl  = document.getElementById('tasteAchievements');
+  const achStatsEl = document.getElementById('tasteAchievementsStats');
+  const achBoostsEl = document.getElementById('tasteAchievementsBoosts');
+  if (!rawEl || !ratingsEl || !decayPosEl || !decayNegEl) return;
+
+  const loading = '<div class="taste-empty">Cargando…</div>';
+  rawEl.innerHTML = ratingsEl.innerHTML = decayPosEl.innerHTML = decayNegEl.innerHTML = loading;
+  if (achStatsEl) achStatsEl.innerHTML = loading;
+  if (achBoostsEl) achBoostsEl.innerHTML = '';
+
+  try {
+    const [stats, breakdown] = await Promise.all([
+      window.pywebview.api.get_profile_stats(halfLifeMonths || null),
+      window.pywebview.api.get_profile_breakdown(halfLifeMonths || null),
+    ]);
+
+    const renderList = (tags, valueKey) => {
+      if (!tags || !tags.length) return '<div class="taste-empty">Sin datos</div>';
+      const maxW = Math.max(...tags.map(t => Math.abs(t[valueKey] ?? t.weight ?? t.effective ?? 0)), 0.001);
+      return tags.map(t => {
+        const val = t[valueKey] ?? t.weight ?? t.effective ?? 0;
+        const pct = (Math.abs(val) / maxW * 100).toFixed(1);
+        const isNeg = val < 0;
+        const barColor = isNeg ? '#ef4444' : '';
+        return `<div class="taste-tag-row">
+          <div class="taste-tag-name" title="${esc(t.tag)}">${esc(t.tag)}</div>
+          <div class="taste-tag-bar-wrap"><div class="taste-tag-bar" style="width:${pct}%;${barColor ? 'background:'+barColor : ''}"></div></div>
+          <div class="taste-tag-weight" style="${isNeg ? 'color:#ef4444' : ''}">${val > 0 ? '+' : ''}${(val * 100).toFixed(0)}%</div>
+        </div>`;
+      }).join('');
+    };
+
+    rawEl.innerHTML      = renderList(stats.top_tags_raw, 'weight');
+    decayPosEl.innerHTML = renderList(breakdown.top_positive, 'effective');
+    decayNegEl.innerHTML = renderList(breakdown.top_negative, 'effective');
+
+    // Columna de ratings: aporte real al perfil final, no porcentaje relativo arbitrario
+    const ratingsData = [
+      ...breakdown.top_positive
+        .filter(t => Math.abs(t.rating_adj) > 0.05)
+        .slice(0, 5)
+        .map(t => ({tag: t.tag, val: t.rating_adj * (breakdown.weights?.ratings ?? 0.30)})),
+      ...breakdown.top_negative
+        .filter(t => Math.abs(t.rating_adj) > 0.05)
+        .slice(0, 5)
+        .map(t => ({tag: t.tag, val: t.rating_adj * (breakdown.weights?.ratings ?? 0.30)})),
+    ];
+    if (ratingsData.length) {
+      ratingsEl.innerHTML = ratingsData.map(t => {
+        const maxWeightedImpact = Math.max(Number(breakdown.weights?.ratings ?? 0.30), 0.001);
+        const pct = (Math.abs(t.val) / maxWeightedImpact * 100).toFixed(1);
+        const isNeg = t.val < 0;
+        return `<div class="taste-tag-row">
+          <div class="taste-tag-name" title="${esc(t.tag)}">${esc(t.tag)}</div>
+          <div class="taste-tag-bar-wrap"><div class="taste-tag-bar" style="width:${pct}%;${isNeg?'background:#ef4444':''}"></div></div>
+          <div class="taste-tag-weight" style="${isNeg?'color:#ef4444':''}">${t.val>0?'+':''}${(t.val*100).toFixed(0)}%</div>
+        </div>`;
+      }).join('');
+    } else {
+      ratingsEl.innerHTML = '<div class="taste-empty">Sin ratings todavía</div>';
+    }
+
+    // Tags suprimidos
+    const suppressed = breakdown.suppressed_tags || [];
+    const suppEl = document.getElementById('tasteSuppressed');
+    if (suppressed.length) {
+      suppEl.style.display = 'block';
+      document.getElementById('tasteSuppressedTags').innerHTML = suppressed.map(t =>
+        `<span class="tag" style="background:rgba(239,68,68,.15);color:#ef4444;border-color:#ef4444">${esc(t)}</span>`
+      ).join('');
+    } else {
+      suppEl.style.display = 'none';
+    }
+
+    const achievementSummary = stats.achievements_summary || {};
+    const boostedTags = Array.isArray(achievementSummary.boosted_tags) ? achievementSummary.boosted_tags : [];
+    const gamesWithData = Number(achievementSummary.games_with_data || 0);
+    const avgRatio = Number(achievementSummary.avg_ratio || 0);
+    if (achWrapEl && achStatsEl && achBoostsEl) {
+      if (gamesWithData > 0) {
+        achWrapEl.style.display = 'block';
+        achStatsEl.innerHTML = `
+          <div class="taste-achievements-stat">Juegos con datos de logros: <strong>${gamesWithData}</strong></div>
+          <div class="taste-achievements-stat">Completion rate promedio: <strong>${Math.round(avgRatio * 100)}%</strong></div>
+          <div class="taste-achievements-stat">Se muestran las tags que más peso extra real recibieron por logros, no las que más cambiaron por normalización.</div>
+        `;
+        achBoostsEl.innerHTML = boostedTags.length
+          ? boostedTags.map(item => `
+              <span class="taste-achievement-chip">
+                <span>${esc(item.tag)}</span>
+                <strong>+${Number(item.boost_pct || 0).toFixed(1)}%</strong>
+              </span>
+            `).join('')
+          : '<div class="taste-empty">Aún no hay tags claramente amplificados por logros.</div>';
+      } else {
+        achWrapEl.style.display = 'none';
+        achStatsEl.innerHTML = '';
+        achBoostsEl.innerHTML = '';
+      }
+    }
+
+    // Sincronizar slider
+    const hl = stats.half_life_months || 12;
+    document.getElementById('halfLifeSlider').value = hl;
+    document.getElementById('halfLifeValue').textContent = `${Math.round(hl)} meses`;
+    const halfLifeBadge = document.getElementById('halfLifeBadge');
+    const tasteDecayBadge = document.getElementById('tasteDecayBadge');
+    if (halfLifeBadge) halfLifeBadge.textContent = `${Math.round(hl)} meses`;
+    if (tasteDecayBadge) tasteDecayBadge.textContent = `${Math.round(hl)}m`;
+  } catch(e) {
+    const err = '<div class="taste-empty">Error al cargar</div>';
+    rawEl.innerHTML = ratingsEl.innerHTML = decayPosEl.innerHTML = decayNegEl.innerHTML = err;
+    if (achWrapEl) achWrapEl.style.display = 'none';
+  }
+}
+
+async function renderFeedbackProfile() {
+  const posEl = document.getElementById('feedbackPositive');
+  const negEl = document.getElementById('feedbackNegative');
+  const descEl = document.getElementById('feedbackDesc');
+  if (!posEl || !negEl) return;
+
+  try {
+    const summary = await window.pywebview.api.get_feedback_summary();
+    const total = summary.total_signals || 0;
+
+    if (total === 0) {
+      descEl.textContent = 'Aún no hay señales registradas. El sistema aprende de tus ratings, listas y descartes.';
+      posEl.innerHTML = '<div class="feedback-empty">Sin datos aún</div>';
+      negEl.innerHTML = '<div class="feedback-empty">Sin datos aún</div>';
+      return;
+    }
+
+    descEl.textContent = `Aprendido de ${total} señal${total !== 1 ? 'es' : ''} (ratings, listas, descartes).`;
+
+    const renderTags = (tags, type) => {
+      if (!tags.length) return '<div class="feedback-empty">Sin datos aún</div>';
+      const maxAbs = Math.max(...tags.map(t => Math.abs(t.score)), 0.01);
+      return tags.map(t => {
+        const pct = (Math.abs(t.score) / maxAbs * 100).toFixed(1);
+        const sign = t.score > 0 ? '+' : '';
+        return `<div class="feedback-tag-row">
+          <div class="feedback-tag-name" title="${esc(t.tag)}">${esc(t.tag)}</div>
+          <div class="feedback-tag-bar-wrap"><div class="feedback-tag-bar ${type}" style="width:${pct}%"></div></div>
+          <div class="feedback-tag-score">${sign}${t.score.toFixed(2)}</div>
+        </div>`;
+      }).join('');
+    };
+
+    posEl.innerHTML = renderTags(summary.positive, 'pos');
+    negEl.innerHTML = renderTags(summary.negative, 'neg');
+  } catch(e) {
+    posEl.innerHTML = '<div class="feedback-empty">No disponible</div>';
+    negEl.innerHTML = '<div class="feedback-empty">No disponible</div>';
+  }
+}
+
+async function resetFeedback() {
+  if (!confirm('¿Resetear el perfil aprendido? Se perderán todas las señales acumuladas.')) return;
+  await window.pywebview.api.reset_feedback();
+  renderFeedbackProfile();
+}
+
+// ── Summary bar ───────────────────────────────────────────────
+function updateSummaryBar() {
+  document.getElementById('sbGames').textContent = allGames.length;
+  const h = allGames.reduce((s,g) => s + (g.playtime_hours||0), 0);
+  document.getElementById('sbHours').textContent = Math.round(h).toLocaleString();
+  document.getElementById('sbRated').textContent = Object.keys(ratings).length;
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function showSpinner(on) { document.getElementById('loadingSpinner').style.display = on ? 'flex' : 'none'; }
+function showEmptyState() { document.getElementById('gamesGrid').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h2>Error al cargar</h2><p>Ejecuta <code>python steam_fetcher.py</code> para obtener los datos.</p></div>`; }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function starsStr(n, size) {
+  const val  = parseFloat(n) || 0;
+  const full = Math.floor(val);
+  const half = val - full >= 0.5;
+  const empty = 5 - full - (half ? 1 : 0);
+  const sz   = size || 13;
+  // Half star: superposición CSS inline de ★ con clip 50%
+  const halfStar = half
+    ? `<span style="position:relative;display:inline-block;font-size:${sz}px;color:var(--border)">★<span style="position:absolute;inset:0;overflow:hidden;width:50%;color:var(--yellow)">★</span></span>`
+    : '';
+  return `<span style="font-size:${sz}px;color:var(--yellow)">${'★'.repeat(full)}</span>`
+       + halfStar
+       + `<span style="font-size:${sz}px;color:var(--border)">${'★'.repeat(empty)}</span>`;
+}
+
+// ── Context menu (right-click) ────────────────────────────────
+document.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>
+
+

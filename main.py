@@ -463,7 +463,7 @@ class SteamAPI:
 
             shared_list = list(shared_map.values())
             LOGGER.info("fetch_shared_library: candidatos únicos=%d", len(shared_list))
-            emit_shared_progress(0, max(1, len(shared_list)), "Candidatos obtenidos, descargando metadata...")
+            emit_shared_progress(0, 1, "Revisando cache de biblioteca compartida...")
             details_fetched = 0
             page_fetched = 0
             achievements_fetched = 0
@@ -473,11 +473,19 @@ class SteamAPI:
             page_failed = 0
             reused_from_cache = 0
             new_entries = 0
-            now_ts = int(time.time())
             start_ts = time.time()
             total = len(shared_list)
             log_every = 25
-            for idx, entry in enumerate(shared_list, start=1):
+
+            metadata_keys = (
+                "tags", "genres", "categories", "metacritic", "header_image",
+                "price_usd", "price_original_usd", "discount_pct", "is_free",
+                "release_date", "short_desc", "developers", "publishers",
+                "review_score", "review_total", "tag_source",
+            )
+
+            pending_entries = []
+            for entry in shared_list:
                 aid = int(entry["appid"])
                 entry["shared_from"] = sorted(set(str(x) for x in (entry.get("shared_from") or [])))
                 entry["shared_from_input"] = sorted(set(str(x) for x in (entry.get("shared_from_input") or [])))
@@ -496,9 +504,6 @@ class SteamAPI:
                 meta = entry.get("_shared_meta")
                 if not isinstance(meta, dict):
                     meta = {}
-                details_stale = (now_ts - int(meta.get("details_ts", 0) or 0)) > SHARED_DETAILS_TTL_SEC
-                page_stale = (now_ts - int(meta.get("page_ts", 0) or 0)) > SHARED_PAGE_TTL_SEC
-                ach_stale = (now_ts - int(meta.get("ach_ts", 0) or 0)) > SHARED_ACH_TTL_SEC
                 recent = recent_map.get(aid)
                 if recent:
                     entry["playtime_2weeks_hours"] = round((recent.get("playtime_2weeks", 0) or 0) / 60, 2)
@@ -509,12 +514,7 @@ class SteamAPI:
                 if aid in library_map:
                     src = library_map[aid]
                     prefill_from_library += 1
-                    for key in (
-                        "tags", "genres", "categories", "metacritic", "header_image",
-                        "price_usd", "price_original_usd", "discount_pct", "is_free",
-                        "release_date", "short_desc", "developers", "publishers",
-                        "review_score", "review_total", "tag_source",
-                    ):
+                    for key in metadata_keys:
                         if entry.get(key) in (None, [], ""):
                             entry[key] = src.get(key)
 
@@ -522,19 +522,74 @@ class SteamAPI:
                 if aid in catalog_map:
                     src = catalog_map[aid]
                     prefill_from_catalog += 1
-                    for key in (
-                        "tags", "genres", "categories", "metacritic", "header_image",
-                        "price_usd", "price_original_usd", "discount_pct", "is_free",
-                        "release_date", "short_desc", "developers", "publishers",
-                        "review_score", "review_total", "tag_source",
-                    ):
+                    for key in metadata_keys:
                         if entry.get(key) in (None, [], ""):
                             entry[key] = src.get(key)
 
-                needs_details = details_stale or any(
+                details_attempted = bool(meta.get("details_ts"))
+                page_attempted = bool(meta.get("page_ts"))
+                ach_attempted = bool(meta.get("ach_ts"))
+
+                needs_details = (not details_attempted) and any(
                     entry.get(key) in (None, [], "")
                     for key in ("genres", "categories", "header_image", "short_desc")
-                ) or entry.get("metacritic") is None
+                )
+                if not needs_details:
+                    meta.setdefault("details_ts", int(time.time()))
+
+                needs_tags = (not page_attempted) and (
+                    (not entry.get("tags")) or (
+                        entry.get("shared_tags_version") != LIBRARY_TAGS_VERSION
+                        and entry.get("tag_source") == "steamspy"
+                    )
+                )
+                needs_reviews = (
+                    (not page_attempted)
+                    and entry.get("review_total") in (None, 0)
+                )
+                if not (needs_tags or needs_reviews):
+                    meta.setdefault("page_ts", int(time.time()))
+
+                if not entry.get("tags") and entry.get("genres"):
+                    entry["tags"] = list(entry.get("genres", []))
+                    entry["tag_source"] = entry.get("tag_source") or "genres_fallback"
+                    entry["shared_tags_version"] = LIBRARY_TAGS_VERSION
+                    needs_tags = False
+
+                if float(entry.get("playtime_hours", 0.0) or 0.0) < 1.5:
+                    entry.pop("achievements_unlocked", None)
+                    entry.pop("achievements_total", None)
+                    entry.pop("achievement_ratio", None)
+                    meta.pop("ach_ts", None)
+                    needs_achievements = False
+                else:
+                    needs_achievements = (not ach_attempted) and "achievement_ratio" not in entry
+                    if not needs_achievements:
+                        meta.setdefault("ach_ts", int(time.time()))
+
+                entry["_shared_meta"] = meta
+                entry["_shared_needs_details"] = needs_details
+                entry["_shared_needs_page"] = needs_tags or needs_reviews
+                entry["_shared_needs_achievements"] = needs_achievements
+                if needs_details or needs_tags or needs_reviews or needs_achievements:
+                    pending_entries.append(entry)
+
+            pending_total = len(pending_entries)
+            if pending_total == 0:
+                emit_shared_progress(1, 1, "No hay juegos compartidos pendientes de metadata.")
+            else:
+                emit_shared_progress(0, pending_total, "Descargando solo juegos pendientes...")
+
+            for idx, entry in enumerate(pending_entries, start=1):
+                aid = int(entry["appid"])
+                meta = entry.get("_shared_meta")
+                if not isinstance(meta, dict):
+                    meta = {}
+
+                needs_details = bool(entry.pop("_shared_needs_details", False))
+                needs_page = bool(entry.pop("_shared_needs_page", False))
+                needs_achievements = bool(entry.pop("_shared_needs_achievements", False))
+
                 if needs_details:
                     details = get_app_details(aid)
                     time.sleep(SLEEP_STORE_API)
@@ -552,15 +607,11 @@ class SteamAPI:
                         entry["publishers"] = details.get("publishers", [])
                         entry["header_image"] = details.get("header_image", "")
                         entry["short_desc"] = details.get("short_desc", entry.get("short_desc", ""))
-                        meta["details_ts"] = int(time.time())
                     else:
                         details_failed += 1
+                    meta["details_ts"] = int(time.time())
 
-                needs_tags = (not entry.get("tags")) or details_stale or page_stale or (
-                    entry.get("shared_tags_version") != LIBRARY_TAGS_VERSION
-                )
-                needs_reviews = entry.get("review_total") in (None, 0) or page_stale
-                if needs_tags or needs_reviews:
+                if needs_page:
                     page_meta = get_store_page_metadata(aid)
                     time.sleep(SLEEP_STORE_PAGE)
                     if page_meta:
@@ -570,25 +621,15 @@ class SteamAPI:
                         entry["review_total"] = page_meta.get("review_total", entry.get("review_total"))
                         entry["tag_source"] = "store_page"
                         entry["shared_tags_version"] = LIBRARY_TAGS_VERSION
-                        meta["page_ts"] = int(time.time())
                     else:
                         page_failed += 1
+                    meta["page_ts"] = int(time.time())
 
                 if not entry.get("tags") and entry.get("genres"):
                     entry["tags"] = list(entry.get("genres", []))
                     entry["tag_source"] = entry.get("tag_source") or "genres_fallback"
                     entry["shared_tags_version"] = LIBRARY_TAGS_VERSION
 
-                if float(entry.get("playtime_hours", 0.0) or 0.0) < 1.5:
-                    entry.pop("achievements_unlocked", None)
-                    entry.pop("achievements_total", None)
-                    entry.pop("achievement_ratio", None)
-                    meta.pop("ach_ts", None)
-
-                needs_achievements = (
-                    float(entry.get("playtime_hours", 0.0) or 0.0) >= 1.5
-                    and ("achievement_ratio" not in entry or ach_stale)
-                )
                 if needs_achievements:
                     ach = get_player_achievements(api_key, app_cfg.get("steam_id"), aid)
                     if ach:
@@ -596,21 +637,31 @@ class SteamAPI:
                         entry["achievements_unlocked"] = ach.get("achievements_unlocked", 0)
                         entry["achievements_total"] = ach.get("achievements_total", 0)
                         entry["achievement_ratio"] = ach.get("achievement_ratio", 0.0)
-                        meta["ach_ts"] = int(time.time())
+                    else:
+                        # Evita reintentos infinitos en cada update si la API no devuelve logros.
+                        entry.setdefault("achievements_unlocked", 0)
+                        entry.setdefault("achievements_total", 0)
+                        entry.setdefault("achievement_ratio", 0.0)
+                    meta["ach_ts"] = int(time.time())
                 entry["_shared_meta"] = meta
-                if idx % log_every == 0 or idx == total:
+                if idx % log_every == 0 or idx == pending_total:
                     elapsed = time.time() - start_ts
                     LOGGER.info(
-                        "fetch_shared_library: progreso %d/%d (%.1fs) details ok=%d fail=%d page ok=%d fail=%d",
+                        "fetch_shared_library: progreso pendientes %d/%d (%.1fs) details ok=%d fail=%d page ok=%d fail=%d",
                         idx,
-                        total,
+                        pending_total,
                         elapsed,
                         details_fetched,
                         details_failed,
                         page_fetched,
                         page_failed,
                     )
-                emit_shared_progress(idx, max(1, total), entry.get("name", f"App {aid}"))
+                emit_shared_progress(idx, max(1, pending_total), entry.get("name", f"App {aid}"))
+
+            for entry in shared_list:
+                entry.pop("_shared_needs_details", None)
+                entry.pop("_shared_needs_page", None)
+                entry.pop("_shared_needs_achievements", None)
             with open(SHARED_GAMES_FILE, "w", encoding="utf-8") as f:
                 json.dump(shared_list, f, ensure_ascii=False, indent=2)
             LOGGER.info(

@@ -353,6 +353,66 @@ select.filter:focus { border-color: var(--accent); }
 }
 .modal-header button:hover { color: var(--red); }
 .modal-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
+.list-manager-modal { width: min(680px, 94vw); max-height: 82vh; }
+.list-manager-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.list-manager-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+.list-manager-subtitle {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.list-manager-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.list-manager-stat {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+}
+.list-manager-stat strong {
+  display: block;
+  font-size: 15px;
+}
+.list-manager-stat span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.list-manager-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.list-manager-empty {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  padding: 28px 14px;
+  text-align: center;
+  font-size: 13px;
+}
+.list-create-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.list-create-row input {
+  min-width: 0;
+}
 .modal-footer {
   padding: 12px 16px;
   border-top: 1px solid var(--border);
@@ -375,26 +435,215 @@ select.filter:focus { border-color: var(--accent); }
 .btn-primary:hover { background: var(--accent-h); }
 /* List items in modal */
 .list-edit-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface2);
 }
-.list-edit-item:last-child { border-bottom: none; }
 .list-edit-name {
-  flex: 1; background: none; border: none; color: var(--text);
-  font-size: 13px; outline: none; padding: 3px 6px;
-  border-radius: 4px;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  padding: 7px 9px;
+  border-radius: var(--radius);
 }
-.list-edit-name:focus { background: var(--surface2); border: 1px solid var(--accent); }
-.list-edit-count { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.list-edit-name:focus { border-color: var(--accent); }
+.list-edit-count {
+  font-size: 11px;
+  color: var(--muted);
+  flex-shrink: 0;
+  min-width: 68px;
+  text-align: right;
+}
 .list-edit-del {
-  background: none; border: none; color: var(--muted);
-  cursor: pointer; font-size: 14px; padding: 2px 6px;
-  border-radius: 4px; transition: all .15s;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 6px 9px;
+  border-radius: var(--radius);
+  transition: all .15s;
 }
 .list-edit-del:hover { background: rgba(248,81,73,.1); color: var(--red); }
+@media (max-width: 640px) {
+  .list-manager-summary { grid-template-columns: 1fr; }
+  .list-edit-item { grid-template-columns: 1fr auto; }
+  .list-edit-count { grid-column: 1 / -1; text-align: left; }
+  .list-create-row { flex-direction: column; }
+}
 
 /* ── Lists tab ─────────────────────────────────────────────── */
+.lists-v2 {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.lists-sidebar {
+  border-right: 1px solid var(--border);
+  padding-right: 14px;
+  min-height: calc(100vh - 96px);
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+}
+.lists-sidebar-head {
+  margin-bottom: 14px;
+}
+.lists-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.lists-subtitle {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.lists-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.lists-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+}
+.lists-stat-value {
+  font-size: 16px;
+  font-weight: 700;
+}
+.lists-stat-label {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-top: 3px;
+}
+.lists-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lists-nav-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 10px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.lists-nav-item:hover { background: var(--surface); border-color: var(--border); }
+.lists-nav-item.active {
+  background: rgba(88,166,255,.10);
+  border-color: rgba(88,166,255,.45);
+}
+.lists-nav-name {
+  font-weight: 600;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lists-nav-meta {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+.lists-nav-count {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 2px 8px;
+  align-self: start;
+}
+.lists-nav-item.active .lists-nav-count {
+  color: var(--accent);
+  border-color: rgba(88,166,255,.45);
+}
+.lists-main {
+  min-width: 0;
+}
+.lists-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lists-detail-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.lists-detail-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+.lists-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.lists-search {
+  flex: 1;
+  min-width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 9px 11px;
+  outline: none;
+  font-size: 13px;
+}
+.lists-search:focus { border-color: var(--accent); }
+.lists-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.lists-empty {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  padding: 36px 18px;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .lists-v2 { grid-template-columns: 1fr; }
+  .lists-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding-right: 0;
+    padding-bottom: 12px;
+    min-height: auto;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
 .pile {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -610,11 +859,27 @@ select.filter:focus { border-color: var(--accent); }
 #runRecommBtn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ── Stats ─────────────────────────────────────────────────────── */
+.stats-v2-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.stats-v2-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.stats-v2-subtitle {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 16px;
 }
 .stat-card {
   background: var(--surface);
@@ -630,6 +895,28 @@ select.filter:focus { border-color: var(--accent); }
   margin-bottom: 4px;
 }
 .stat-card .stat-lbl { font-size: 12px; color: var(--muted); }
+.stat-card .stat-note {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 7px;
+  min-height: 13px;
+}
+.stats-v2-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, .95fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.stats-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-width: 0;
+}
+.stats-panel .section-title {
+  margin-bottom: 12px;
+}
 .section-title {
   font-size: 15px;
   font-weight: 600;
@@ -638,13 +925,16 @@ select.filter:focus { border-color: var(--accent); }
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
 }
-.genre-chart { margin-bottom: 28px; }
+.genre-chart { margin-bottom: 0; }
 .genre-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
 .genre-label { width: 130px; text-align: right; color: var(--muted); flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .genre-bar-wrap { flex: 1; height: 14px; background: var(--surface2); border-radius: 7px; overflow: hidden; }
 .genre-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--purple)); border-radius: 7px; transition: width .5s ease; }
 .genre-count { width: 36px; text-align: right; color: var(--muted); flex-shrink: 0; }
 table.top-games { width: 100%; border-collapse: collapse; font-size: 13px; }
+@media (max-width: 980px) {
+  .stats-v2-grid { grid-template-columns: 1fr; }
+}
 .why-btn {
   font-size: 11px; padding: 3px 9px; border-radius: 999px;
   background: none; border: 1px solid var(--border);
@@ -932,6 +1222,66 @@ table.top-games tr:hover td { background: var(--surface2); }
   flex-wrap: wrap;
 }
 .profile-row-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; flex-shrink: 0; }
+.profile-v2-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(88,166,255,.22);
+  background:
+    radial-gradient(circle at top left, rgba(88,166,255,.16), transparent 34%),
+    var(--surface2);
+  border-radius: var(--radius);
+  display: grid;
+  grid-template-columns: minmax(160px, .7fr) 1fr;
+  gap: 12px;
+  max-width: 820px;
+}
+.profile-v2-title {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+}
+.profile-v2-copy {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.profile-v2-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.profile-v2-pill {
+  font-size: 10px;
+  color: var(--accent);
+  border: 1px solid rgba(88,166,255,.35);
+  background: rgba(88,166,255,.10);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.profile-v2-weights {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(80px, 1fr));
+  gap: 8px;
+}
+.profile-v2-weight {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255,255,255,.02);
+}
+.profile-v2-weight b {
+  display: block;
+  font-size: 16px;
+  color: var(--text);
+  line-height: 1.1;
+}
+.profile-v2-weight span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+}
 .weights-panel {
   margin-top: 10px; padding: 12px 14px;
   background: var(--surface2); border-radius: var(--radius); border: 1px solid var(--border);
@@ -1413,8 +1763,8 @@ table.top-games tr:hover td { background: var(--surface2); }
   <div class="tabs">
     <button class="tab active" data-section="library">Biblioteca</button>
     <button class="tab" data-section="recommendations">Recomendaciones</button>
-    <button class="tab" data-section="stats">Estadísticas</button>
     <button class="tab" data-section="lists">Listas</button>
+    <button class="tab" data-section="stats">Estadísticas</button>
   </div>
   <div class="spacer"></div>
   <div id="summary-bar">
@@ -1447,16 +1797,21 @@ table.top-games tr:hover td { background: var(--surface2); }
 
 <!-- Modal gestor de listas -->
 <div class="modal-overlay" id="listModal" style="display:none" onclick="closeListModal(event)">
-  <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal list-manager-modal" onclick="event.stopPropagation()">
     <div class="modal-header">
-      Gestionar listas
+      <div class="list-manager-head">
+        <div class="list-manager-title">Gestionar listas</div>
+        <div class="list-manager-subtitle" id="listModalSubtitle"></div>
+      </div>
       <button onclick="closeListModal()">✕</button>
     </div>
     <div class="modal-body" id="listModalBody"></div>
     <div class="modal-footer">
-      <input id="newListInput" placeholder="Nombre de la nueva lista..." maxlength="40"
-        onkeydown="if(event.key==='Enter') createListFromModal()">
-      <button class="btn-primary" onclick="createListFromModal()">Agregar</button>
+      <div class="list-create-row">
+        <input id="newListInput" placeholder="Nombre de la nueva lista..." maxlength="40"
+          onkeydown="if(event.key==='Enter') createListFromModal()">
+        <button class="btn-primary" onclick="createListFromModal()">Agregar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1570,10 +1925,11 @@ table.top-games tr:hover td { background: var(--surface2); }
           <option value="balanced">Equilibrado</option>
           <option value="relax">Algo relajante</option>
           <option value="explore">Sorpréndeme</option>
-          <option value="value">Mejor valor</option>
+          <option value="value">Alta calidad</option>
           <option value="custom">Personalizado…</option>
         </select>
       </div>
+      <div class="profile-v2-card" id="recommProfileHint"></div>
 
       <div class="profile-row">
         <span class="profile-row-label">Sub‑perfiles</span>
@@ -1668,14 +2024,22 @@ table.top-games tr:hover td { background: var(--surface2); }
 
   <!-- Stats -->
   <div class="section" id="section-stats">
-    <div class="stats-grid" id="statsGrid"></div>
-    <div class="genre-chart">
-      <div class="section-title">Géneros en tu biblioteca</div>
-      <div id="genreChart"></div>
+    <div class="stats-v2-head">
+      <div>
+        <div class="stats-v2-title">Estadísticas</div>
+        <div class="stats-v2-subtitle" id="statsSubtitle"></div>
+      </div>
     </div>
-    <div>
-      <div class="section-title">Top 15 juegos más jugados</div>
-      <table class="top-games" id="topGamesTable"><tbody></tbody></table>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="stats-v2-grid">
+      <div class="stats-panel genre-chart">
+        <div class="section-title">Géneros y tags principales</div>
+        <div id="genreChart"></div>
+      </div>
+      <div class="stats-panel">
+        <div class="section-title">Top 15 juegos más jugados</div>
+        <table class="top-games" id="topGamesTable"><tbody></tbody></table>
+      </div>
     </div>
     <div class="taste-profile-section">
       <div class="section-title">Perfil de gustos</div>
@@ -1761,12 +2125,17 @@ table.top-games tr:hover td { background: var(--surface2); }
 
   <!-- Lists -->
   <div class="section" id="section-lists">
-    <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
-      <button class="btn-primary" onclick="openListModal()" style="font-size:12px;padding:6px 14px">
-        Gestionar listas
-      </button>
+    <div class="lists-v2">
+      <aside class="lists-sidebar">
+        <div class="lists-sidebar-head">
+          <div class="lists-title">Listas</div>
+          <div class="lists-subtitle" id="listsSubtitle"></div>
+        </div>
+        <div class="lists-summary" id="listsSummary"></div>
+        <div class="lists-nav" id="listsSidebar"></div>
+      </aside>
+      <main class="lists-main" id="listsDetail"></main>
     </div>
-    <div id="pilesContainer"></div>
   </div>
 
 </div><!-- /main -->
@@ -1855,6 +2224,9 @@ let currentDetailGame = null;
 let currentDetailMode = 'library';
 let lastRecommendations = [];
 let detailTagsExpanded = false;
+let activeListViewId = null;
+let listsSearchQuery = '';
+let listsSortMode = 'rating';
 
 function detailMetaHTML(g, isLibrary) {
   const meta = [];
@@ -1867,7 +2239,9 @@ function detailMetaHTML(g, isLibrary) {
   return meta.map(m => `<span class="meta-pill${m.hi?' highlight':''}">${esc(m.label)}</span>`).join('');
 }
 
-function achievementBadgeHTML(ratio) {
+function achievementBadgeHTML(ratio, unlocked = 0, total = 0) {
+  const completed = total > 0 && (unlocked >= total || ratio >= 0.995);
+  if (completed) return '<span class="detail-achievements-badge success">Completado</span>';
   if (ratio >= 0.8) return '<span class="detail-achievements-badge success">Casi completado</span>';
   if (ratio >= 0.4) return '<span class="detail-achievements-badge info">En progreso</span>';
   if (ratio >= 0.1) return '<span class="detail-achievements-badge warning">Empezado</span>';
@@ -1879,8 +2253,8 @@ function renderDetailAchievements(g, mode = 'library') {
   if (!el) return;
 
   const total = Number(g.achievements_total || 0);
-  const unlocked = Number(g.achievements_unlocked || 0);
-  const ratio = Math.max(0, Math.min(1, Number(g.achievement_ratio || 0)));
+  const unlocked = Math.max(0, Number(g.achievements_unlocked || 0));
+  const ratio = Math.max(0, Math.min(1, total > 0 ? unlocked / total : Number(g.achievement_ratio || 0)));
 
   if (mode !== 'library' || total <= 0) {
     el.style.display = 'none';
@@ -1892,7 +2266,7 @@ function renderDetailAchievements(g, mode = 'library') {
   el.innerHTML = `
     <div class="detail-achievements-copy">
       <span class="detail-achievements-line">${unlocked} / ${total} logros · ${Math.round(ratio * 100)}%</span>
-      ${achievementBadgeHTML(ratio)}
+      ${achievementBadgeHTML(ratio, unlocked, total)}
     </div>
     <div class="detail-achievements-bar">
       <div class="detail-achievements-fill" style="width:${(ratio * 100).toFixed(1)}%"></div>
@@ -1951,12 +2325,14 @@ function buildRecommendationWhy(g) {
     else if (bd.rating?.excluded) reasons.push('No había suficientes ratings tuyos relacionados como para apoyarse mucho en esa señal.');
     if ((bd.trend?.raw || 0) >= 0.25) reasons.push('Además coincide con lo que vienes jugando recientemente.');
     if ((bd.metacritic?.raw || 0) >= 0.65) reasons.push('También suma una señal externa de calidad bastante sólida.');
+    if ((bd.profile_fit?.raw || 0) >= 0.65) reasons.push('El perfil activo también lo empuja de forma directa.');
   } else {
     if ((bd.affinity?.raw || 0) >= 0.35 && matchedTags.length) reasons.push(`Coincide con tus gustos en etiquetas como ${matchedTags.join(', ')}.`);
     if ((bd.rating?.raw || 0) >= 0.6) reasons.push('Tus valoraciones previas empujan esta recomendación.');
     else if (bd.rating?.excluded) reasons.push('No había suficientes ratings tuyos para usar esa señal con mucha fuerza.');
     if ((bd.trend?.raw || 0) >= 0.25) reasons.push('También se alinea con lo que vienes jugando recientemente.');
     if ((bd.metacritic?.raw || 0) >= 0.65) reasons.push('Trae una señal de calidad externa bastante buena.');
+    if ((bd.profile_fit?.raw || 0) >= 0.65) reasons.push('El perfil activo también lo empuja de forma directa.');
     if ((bd.discount?.pct || 0) > 0) reasons.push(`Además tiene un descuento activo de ${bd.discount.pct}%.`);
     if ((bd.ignored?.raw || 0) > 0.2) reasons.push('Se penalizó un poco por parecerse a juegos que ya descartaste.');
   }
@@ -2017,6 +2393,13 @@ function buildRecommendationExtra(g) {
       facts.push(`<div class="reco-detail-fact positive">
         <span class="reco-detail-dot"></span>
         <span>Sus etiquetas conectan con tu actividad reciente, por eso sube en el modo “Jugar a continuación”.</span>
+      </div>`);
+    }
+
+    if ((bd.profile_fit?.raw || 0) >= 0.65) {
+      facts.push(`<div class="reco-detail-fact positive">
+        <span class="reco-detail-dot"></span>
+        <span>Encaja especialmente con el perfil de recomendación seleccionado, por eso recibe un empujón adicional.</span>
       </div>`);
     }
   }
@@ -2243,8 +2626,10 @@ async function init() {
             if (decayBadge) decayBadge.textContent = `${hl}m`;
           }
           updateWeightLabels();
+          renderProfileHint();
         }
       }
+      renderProfileHint();
     }
   } catch(e) {
     console.error('init error', e);
@@ -2798,10 +3183,62 @@ const WEIGHT_LABELS = ['Afinidad género', 'Tus ratings', 'Metacritic', 'Tendenc
 // Valores de pesos por perfil (enteros 0–100)
 const PROFILE_WEIGHTS = {
   balanced: [40, 30, 15, 15],
-  relax:    [50, 35,  5, 10],
-  explore:  [15, 10, 25, 50],
-  value:    [35, 30, 20, 15],
+  relax:    [55, 25,  5, 15],
+  explore:  [20,  5, 20, 55],
+  value:    [25, 25, 40, 10],
 };
+
+const PROFILE_HINTS = {
+  balanced: {
+    title: 'Equilibrado',
+    copy: 'Mezcla afinidad, tus ratings, calidad externa y actividad reciente sin empujar una dirección fuerte.',
+    pills: ['estable', 'general', 'sin sesgo extra'],
+  },
+  relax: {
+    title: 'Algo relajante',
+    copy: 'Prioriza tags tranquilos o exploratorios y baja juegos marcados como muy intensos, difíciles o de terror.',
+    pills: ['cozy / casual', 'menos dificultad', 'más afinidad'],
+  },
+  explore: {
+    title: 'Sorpréndeme',
+    copy: 'Le da más fuerza a la actividad reciente y a coincidencias de nicho, para sacar juegos menos obvios del fondo.',
+    pills: ['tendencia reciente', 'nichos', 'descubrimiento'],
+  },
+  value: {
+    title: 'Alta calidad',
+    copy: 'Busca la recomendación más segura dentro de tu biblioteca: más peso a Metacritic, ratings y juegos con logros pendientes.',
+    pills: ['calidad', 'ratings', 'logros pendientes'],
+  },
+  custom: {
+    title: 'Personalizado',
+    copy: 'Usa los pesos que ajustes abajo. No aplica sesgo extra de perfil para que el control sea tuyo.',
+    pills: ['manual', 'pesos propios'],
+  },
+};
+
+function renderProfileHint() {
+  const box = document.getElementById('recommProfileHint');
+  if (!box) return;
+  const hint = PROFILE_HINTS[recommProfile] || PROFILE_HINTS.balanced;
+  const weights = recommProfile === 'custom'
+    ? [1,2,3,4].map(i => Number(document.getElementById(`wSlider${i}`)?.value || 0))
+    : (PROFILE_WEIGHTS[recommProfile] || PROFILE_WEIGHTS.balanced);
+  const pillHTML = hint.pills.map(p => `<span class="profile-v2-pill">${esc(p)}</span>`).join('');
+  const weightHTML = WEIGHT_LABELS.map((label, idx) => `
+    <div class="profile-v2-weight">
+      <b>${weights[idx]}%</b>
+      <span>${esc(label)}</span>
+    </div>
+  `).join('');
+  box.innerHTML = `
+    <div>
+      <div class="profile-v2-title">${esc(hint.title)}</div>
+      <div class="profile-v2-copy">${esc(hint.copy)}</div>
+      <div class="profile-v2-pills">${pillHTML}</div>
+    </div>
+    <div class="profile-v2-weights">${weightHTML}</div>
+  `;
+}
 
 function saveRecommProfile() {
   const weights = [1,2,3,4].map(i => Number(document.getElementById(`wSlider${i}`).value));
@@ -2821,6 +3258,7 @@ function onProfileChange(val) {
     });
   }
   updateWeightLabels();
+  renderProfileHint();
   saveRecommProfile();
 }
 
@@ -2838,6 +3276,7 @@ function onWeightInput() {
     document.getElementById(`wVal${i}`).textContent = vals[idx] + '%';
   });
   document.getElementById('weightsSumWarn').style.display = sum !== 100 ? '' : 'none';
+  renderProfileHint();
   saveRecommProfile();
 }
 
@@ -2961,13 +3400,14 @@ async function runRecommender() {
 function breakdownHTML(bd, isPurchase) {
   if (!bd) return '';
   void isPurchase;
-  const keys = ['affinity', 'rating', 'metacritic', 'trend', 'sub_profile', 'sub_profile_core', 'sub_profile_noncore'];
-  const labels = ['Afinidad', 'Mis ratings', 'Metacritic', 'Tendencia', 'Sub‑perfil', 'Sub‑perfil core', 'Sub‑perfil no‑core'];
+  const keys = ['affinity', 'rating', 'metacritic', 'trend', 'profile_fit', 'sub_profile', 'sub_profile_core', 'sub_profile_noncore'];
+  const labels = ['Afinidad', 'Mis ratings', 'Metacritic', 'Tendencia', 'Perfil activo', 'Sub‑perfil', 'Sub‑perfil core', 'Sub‑perfil no‑core'];
 
   const rows = keys.map((k, i) => {
     const comp = bd[k];
     if (!comp) return '';
     if (comp.excluded) {
+      if (k === 'profile_fit') return '';
       return `<div class="bd-row">
         <span class="bd-label">${labels[i]}</span>
         <span class="bd-excluded">sin datos — excluido</span>
@@ -3060,30 +3500,141 @@ function renderListSelector() {
   ).join('');
 }
 
+function getListIdsForGame(appid) {
+  const raw = gameLists.assignments?.[String(appid)] || [];
+  return Array.isArray(raw) ? raw : [raw];
+}
+
+function getGamesForList(listId) {
+  return allGames.filter(g => getListIdsForGame(g.appid).includes(listId));
+}
+
+function listStats(games) {
+  const hours = games.reduce((sum, g) => sum + Number(g.playtime_hours || 0), 0);
+  const rated = games.filter(g => ratings[String(g.appid)]?.rating);
+  const avgRating = rated.length
+    ? rated.reduce((sum, g) => sum + Number(ratings[String(g.appid)].rating || 0), 0) / rated.length
+    : 0;
+  return { hours, rated: rated.length, avgRating };
+}
+
+function sortListGames(games) {
+  const arr = [...games];
+  if (listsSortMode === 'hours') arr.sort((a,b) => (b.playtime_hours||0) - (a.playtime_hours||0));
+  if (listsSortMode === 'name') arr.sort((a,b) => a.name.localeCompare(b.name));
+  if (listsSortMode === 'rating') arr.sort((a,b) => (ratings[b.appid]?.rating||0) - (ratings[a.appid]?.rating||0));
+  if (listsSortMode === 'recent') arr.sort((a,b) => (b.playtime_2weeks_hours||0) - (a.playtime_2weeks_hours||0));
+  return arr;
+}
+
+function selectListView(listId) {
+  activeListViewId = listId;
+  listsSearchQuery = '';
+  renderLists();
+}
+
+function onListsSearch(value) {
+  listsSearchQuery = String(value || '').trim().toLowerCase();
+  renderLists();
+  requestAnimationFrame(() => {
+    const input = document.querySelector('.lists-search');
+    if (!input) return;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
+}
+
+function onListsSort(value) {
+  listsSortMode = value || 'rating';
+  renderLists();
+}
+
 function renderLists() {
-  const container = document.getElementById('pilesContainer');
-  if (!container) return;
-  const gameMap = Object.fromEntries(allGames.map(g => [g.appid, g]));
-  container.innerHTML = (gameLists.lists || []).map((lst, i) => {
-    const games = Object.entries(gameLists.assignments || {})
-      .filter(([, lids]) => (Array.isArray(lids) ? lids : [lids]).includes(lst.id))
-      .map(([aid]) => gameMap[Number(aid)])
-      .filter(Boolean);
-    const hasItems = games.length > 0;
-    const open     = i === 0 && hasItems;
-    return `<div class="pile">
-      <div class="pile-header" onclick="togglePile(this)">
-        <span class="pile-name">${esc(lst.name)}</span>
-        <span class="pile-count${hasItems ? ' has-items' : ''}">${games.length}</span>
-        <span class="pile-arrow${open ? ' open' : ''}">▾</span>
-      </div>
-      <div class="pile-body${open ? ' open' : ''}">
-        ${hasItems
-          ? `<div class="pile-grid">${games.map(g => cardHTML(g)).join('')}</div>`
-          : `<div class="pile-empty">Sin juegos en esta lista.</div>`}
-      </div>
+  const sidebar = document.getElementById('listsSidebar');
+  const detail = document.getElementById('listsDetail');
+  const summary = document.getElementById('listsSummary');
+  const subtitle = document.getElementById('listsSubtitle');
+  if (!sidebar || !detail || !summary) return;
+
+  const lists = gameLists.lists || [];
+  const entries = lists.map(lst => {
+    const games = getGamesForList(lst.id);
+    return { ...lst, games, stats: listStats(games) };
+  });
+  const totalAssignments = new Set(Object.keys(gameLists.assignments || {})).size;
+  const totalListed = entries.reduce((sum, entry) => sum + entry.games.length, 0);
+  const unlisted = Math.max(0, allGames.length - totalAssignments);
+
+  if (!activeListViewId || !entries.some(entry => entry.id === activeListViewId)) {
+    activeListViewId = entries.find(entry => entry.games.length > 0)?.id || entries[0]?.id || null;
+  }
+
+  if (subtitle) {
+    subtitle.textContent = `${lists.length} listas · ${totalListed} asignaciones · ${unlisted} juegos sin lista`;
+  }
+
+  summary.innerHTML = `
+    <div class="lists-stat">
+      <div class="lists-stat-value">${lists.length}</div>
+      <div class="lists-stat-label">Listas</div>
+    </div>
+    <div class="lists-stat">
+      <div class="lists-stat-value">${totalAssignments}</div>
+      <div class="lists-stat-label">Juegos</div>
+    </div>
+    <div class="lists-stat">
+      <div class="lists-stat-value">${unlisted}</div>
+      <div class="lists-stat-label">Sin lista</div>
     </div>`;
-  }).join('');
+
+  sidebar.innerHTML = entries.length ? entries.map(entry => {
+    const active = entry.id === activeListViewId;
+    const meta = entry.stats.rated
+      ? `${entry.stats.rated} valorados · ${entry.stats.avgRating.toFixed(1)}★`
+      : `${Math.round(entry.stats.hours)}h acumuladas`;
+    return `<button class="lists-nav-item${active ? ' active' : ''}" onclick="selectListView('${esc(entry.id)}')">
+      <span>
+        <span class="lists-nav-name">${esc(entry.name)}</span>
+        <span class="lists-nav-meta">${esc(meta)}</span>
+      </span>
+      <span class="lists-nav-count">${entry.games.length}</span>
+    </button>`;
+  }).join('') : `<div class="lists-empty">Aún no hay listas.</div>`;
+
+  const activeEntry = entries.find(entry => entry.id === activeListViewId);
+  if (!activeEntry) {
+    detail.innerHTML = `<div class="lists-empty">Crea una lista para empezar a organizar tu biblioteca.</div>`;
+    return;
+  }
+
+  const q = listsSearchQuery;
+  const visibleGames = sortListGames(activeEntry.games).filter(g =>
+    !q || String(g.name || '').toLowerCase().includes(q)
+  );
+  const stats = activeEntry.stats;
+
+  detail.innerHTML = `
+    <div class="lists-detail-head">
+      <div>
+        <div class="lists-detail-title">${esc(activeEntry.name)}</div>
+        <div class="lists-detail-meta">
+          ${activeEntry.games.length} juegos · ${Math.round(stats.hours)}h · ${stats.rated ? `${stats.rated} valorados · ${stats.avgRating.toFixed(1)}★` : 'sin valoraciones'}
+        </div>
+      </div>
+      <button class="btn-ghost" onclick="openListModal()">Editar</button>
+    </div>
+    <div class="lists-controls">
+      <input class="lists-search" value="${esc(listsSearchQuery)}" placeholder="Buscar dentro de esta lista..." oninput="onListsSearch(this.value)">
+      <select class="filter" onchange="onListsSort(this.value)">
+        <option value="rating"${listsSortMode === 'rating' ? ' selected' : ''}>Valoración</option>
+        <option value="hours"${listsSortMode === 'hours' ? ' selected' : ''}>Más jugados</option>
+        <option value="recent"${listsSortMode === 'recent' ? ' selected' : ''}>Recientes</option>
+        <option value="name"${listsSortMode === 'name' ? ' selected' : ''}>Nombre</option>
+      </select>
+    </div>
+    ${visibleGames.length
+      ? `<div class="lists-grid">${visibleGames.map(g => cardHTML(g)).join('')}</div>`
+      : `<div class="lists-empty">No hay juegos que coincidan con la búsqueda.</div>`}`;
 }
 
 // ── No me interesa (recomendaciones) ─────────────────────────
@@ -3177,13 +3728,29 @@ function closeListModal(e) {
 
 function renderListModal() {
   const body = document.getElementById('listModalBody');
+  const subtitle = document.getElementById('listModalSubtitle');
   const counts = {};
   Object.values(gameLists.assignments || {}).forEach(lids => {
     (Array.isArray(lids) ? lids : [lids]).forEach(lid => {
       counts[lid] = (counts[lid] || 0) + 1;
     });
   });
-  body.innerHTML = (gameLists.lists || []).map(lst =>
+  const lists = gameLists.lists || [];
+  const listedGames = new Set(Object.keys(gameLists.assignments || {})).size;
+  const unlisted = Math.max(0, allGames.length - listedGames);
+  const assignedTotal = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  if (subtitle) {
+    subtitle.textContent = `${lists.length} listas · ${assignedTotal} asignaciones`;
+  }
+
+  const statsHtml = `
+    <div class="list-manager-summary">
+      <div class="list-manager-stat"><strong>${lists.length}</strong><span>Listas</span></div>
+      <div class="list-manager-stat"><strong>${listedGames}</strong><span>Juegos en listas</span></div>
+      <div class="list-manager-stat"><strong>${unlisted}</strong><span>Sin lista</span></div>
+    </div>`;
+
+  const itemsHtml = lists.map(lst =>
     `<div class="list-edit-item">
        <input class="list-edit-name" value="${esc(lst.name)}" maxlength="40"
          onblur="renameList('${esc(lst.id)}', this.value)"
@@ -3192,7 +3759,13 @@ function renderListModal() {
        <button class="list-edit-del" onclick="deleteListFromModal('${esc(lst.id)}')"
          title="Eliminar lista">✕</button>
      </div>`
-  ).join('') || '<p style="color:var(--muted);font-size:13px">Sin listas. Crea una abajo.</p>';
+  ).join('');
+
+  body.innerHTML = statsHtml + (
+    itemsHtml
+      ? `<div class="list-manager-items">${itemsHtml}</div>`
+      : '<div class="list-manager-empty">Aún no hay listas.</div>'
+  );
 }
 
 async function createListFromModal() {
@@ -3201,8 +3774,10 @@ async function createListFromModal() {
   if (!name) return;
   const newList = await pywebview.api.create_list(name);
   gameLists.lists.push(newList);
+  activeListViewId = newList.id;
   inp.value = '';
   renderListModal();
+  renderLists();
   renderLibListChips();
 }
 
@@ -3212,6 +3787,8 @@ async function renameList(listId, newName) {
   await pywebview.api.rename_list(listId, newName);
   const lst = gameLists.lists.find(l => l.id === listId);
   if (lst) lst.name = newName;
+  renderLists();
+  renderLibListChips();
 }
 
 async function deleteListFromModal(listId) {
@@ -3232,8 +3809,10 @@ async function deleteListFromModal(listId) {
     else delete gameLists.assignments[k];
   });
   if (recommListFilter === listId) recommListFilter = null;
+  if (activeListViewId === listId) activeListViewId = null;
   saveFilters();
   renderListModal();
+  renderLists();
   renderLibListChips();
 }
 
@@ -3399,20 +3978,35 @@ function renderStats() {
   const avgRating  = ratedCount
     ? (Object.values(ratings).reduce((s,r) => s + r.rating, 0) / ratedCount).toFixed(1)
     : '—';
-  const genreSet   = new Set(allGames.flatMap(g => g.genres||[]));
+  const ownedCount = allGames.filter(g => (g.library_source || 'owned') !== 'shared').length;
+  const sharedCount = allGames.filter(g => g.library_source === 'shared').length;
+  const recentCount = allGames.filter(g => g.playtime_2weeks_hours > 0).length;
+  const achievementCount = allGames.filter(g => Number(g.achievements_total || 0) > 0).length;
+  const genreSet = new Set(allGames.flatMap(g => [...(g.genres||[]), ...(g.tags||[])]));
+  const statsSubtitle = document.getElementById('statsSubtitle');
+  if (statsSubtitle) {
+    statsSubtitle.textContent = `${ownedCount} propios · ${sharedCount} compartidos · ${recentCount} con actividad reciente`;
+  }
 
   document.getElementById('statsGrid').innerHTML = [
-    {val: allGames.length,           lbl: 'Juegos en biblioteca'},
-    {val: Math.round(totalHours),    lbl: 'Horas totales jugadas'},
-    {val: ratedCount,                lbl: 'Juegos valorados'},
-    {val: avgRating,                 lbl: 'Valoración media'},
-    {val: genreSet.size,             lbl: 'Géneros distintos'},
-    {val: allGames.filter(g => g.playtime_2weeks_hours > 0).length, lbl: 'Jugados esta semana'},
-  ].map(s => `<div class="stat-card"><div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`).join('');
+    {val: allGames.length,        lbl: 'Juegos en biblioteca', note: `${ownedCount} propios · ${sharedCount} compartidos`},
+    {val: Math.round(totalHours), lbl: 'Horas totales', note: `${Math.round(totalHours / Math.max(1, allGames.length))}h promedio por juego`},
+    {val: ratedCount,             lbl: 'Juegos valorados', note: `${avgRating}★ promedio`},
+    {val: recentCount,            lbl: 'Actividad reciente', note: 'Con horas en las últimas 2 semanas'},
+    {val: achievementCount,       lbl: 'Con logros', note: 'Juegos con progreso de achievements'},
+    {val: genreSet.size,          lbl: 'Tags distintos', note: 'Géneros + etiquetas de la biblioteca'},
+  ].map(s => `<div class="stat-card">
+    <div class="stat-val">${s.val}</div>
+    <div class="stat-lbl">${s.lbl}</div>
+    <div class="stat-note">${s.note}</div>
+  </div>`).join('');
 
-  // Genre chart
+  // Genre/tag chart
   const counts = {};
-  allGames.forEach(g => (g.genres||[]).forEach(genre => { counts[genre] = (counts[genre]||0) + 1; }));
+  allGames.forEach(g => {
+    const labels = g.tags && g.tags.length ? g.tags : (g.genres || []);
+    labels.forEach(label => { counts[label] = (counts[label]||0) + 1; });
+  });
   const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 20);
   const maxC   = sorted[0]?.[1] || 1;
   document.getElementById('genreChart').innerHTML = sorted.map(([g, c]) =>

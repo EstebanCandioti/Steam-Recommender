@@ -50,9 +50,37 @@ _RATING_TO_SIGNAL = {1: -1.0, 2: -0.5, 3: 0.0, 4: 0.6, 5: 1.0}
 
 PROFILES: dict[str, dict[str, float]] = {
     "balanced": {"w1": 0.40, "w2": 0.30, "w3": 0.15, "w4": 0.15},
-    "relax":    {"w1": 0.50, "w2": 0.35, "w3": 0.05, "w4": 0.10},
-    "explore":  {"w1": 0.15, "w2": 0.10, "w3": 0.25, "w4": 0.50},
-    "value":    {"w1": 0.35, "w2": 0.30, "w3": 0.20, "w4": 0.15},
+    "relax":    {"w1": 0.55, "w2": 0.25, "w3": 0.05, "w4": 0.15},
+    "explore":  {"w1": 0.20, "w2": 0.05, "w3": 0.20, "w4": 0.55},
+    "value":    {"w1": 0.25, "w2": 0.25, "w3": 0.40, "w4": 0.10},
+}
+
+PROFILE_FIT_WEIGHT: dict[str, float] = {
+    "balanced": 0.00,
+    "relax": 0.22,
+    "explore": 0.22,
+    "value": 0.20,
+}
+
+PROFILE_FIT_TAGS: dict[str, dict[str, set[str]]] = {
+    "relax": {
+        "positive": {
+            "Relaxing", "Cozy", "Casual", "Puzzle", "Wholesome", "Cute",
+            "Exploration", "Atmospheric", "Beautiful", "Colorful",
+        },
+        "negative": {
+            "Horror", "Survival Horror", "Difficult", "Souls-like", "Gore",
+            "Violent", "Competitive", "PvP",
+        },
+    },
+    "explore": {
+        "positive": {
+            "Mystery", "Exploration", "Experimental", "Indie", "Surreal",
+            "Adventure", "Immersive Sim", "Choices Matter", "Roguelike",
+            "Story Rich",
+        },
+        "negative": set(),
+    },
 }
 
 # ─── Sub-perfiles por contexto ───────────────────────────────────────────────
@@ -660,6 +688,64 @@ def tag_overlap(game_labels: list[str], user_profile: dict[str, float]) -> float
 
 # ─── Rating del usuario ───────────────────────────────────────────────────────
 
+def _profile_tag_hits(labels: list[str], wanted: set[str]) -> float:
+    if not labels or not wanted:
+        return 0.0
+    score = 0.0
+    for idx, label in enumerate(labels[:12]):
+        if label not in wanted:
+            continue
+        score += 1.0 if idx < 5 else 0.45
+    return min(score / 3.0, 1.0)
+
+
+def profile_fit_score(
+    game: dict,
+    profile: str,
+    user_profile: dict[str, float],
+    metacritic_score: float,
+    rating_score: float | None,
+    trend: float,
+) -> float:
+    """
+    Intencion del perfil activo, separada de los pesos base.
+
+    Los pesos w1..w4 cambian el balance general; esta capa hace que cada perfil
+    tenga una personalidad visible en el ranking y explicable en la UI.
+    """
+    if profile == "balanced":
+        return 0.0
+
+    labels = _labels(game)
+    informative = _informative_labels(game)
+
+    if profile == "relax":
+        cfg = PROFILE_FIT_TAGS["relax"]
+        positive = _profile_tag_hits(labels, cfg["positive"])
+        negative = _profile_tag_hits(labels, cfg["negative"])
+        return max(0.0, min(1.0, 0.45 + positive * 0.45 - negative * 0.35))
+
+    if profile == "explore":
+        matched = [tag for tag in informative if user_profile.get(tag, 0) > 0]
+        if matched:
+            niche = sum(1 for tag in matched if user_profile.get(tag, 0) < 0.45) / len(matched)
+        else:
+            niche = 0.0
+        exploratory_tags = _profile_tag_hits(labels, PROFILE_FIT_TAGS["explore"]["positive"])
+        return max(0.0, min(1.0, 0.25 + trend * 0.35 + niche * 0.25 + exploratory_tags * 0.15))
+
+    if profile == "value":
+        quality = metacritic_score
+        if rating_score is not None:
+            quality = quality * 0.65 + rating_score * 0.35
+        achievement_total = int(game.get("achievements_total", 0) or 0)
+        achievement_ratio = float(game.get("achievement_ratio", 0.0) or 0.0)
+        completion_signal = 0.10 if achievement_total > 0 and achievement_ratio < 0.35 else 0.0
+        return max(0.0, min(1.0, quality + completion_signal))
+
+    return 0.0
+
+
 def user_rating_score(
     game: dict,
     owned_games: list[dict],
@@ -1221,6 +1307,8 @@ def recommend(
             rat  = user_rating_score(g, owned_games, ratings)
             mc   = (g["metacritic"] / 100) if g.get("metacritic") is not None else neutral_mc
             tend = trend_score(g, trend_vec)
+            profile_fit = profile_fit_score(g, profile, u_profile, mc, rat, tend)
+            profile_fit_weight = PROFILE_FIT_WEIGHT.get(profile, 0.0)
 
             # Fix 1: renormalizar pesos si rating no tiene datos
             has_rating = rat is not None
@@ -1240,6 +1328,7 @@ def recommend(
                 + sub_match*sub_weight
                 + core_matches*core_weight
                 + noncore_matches*noncore_weight
+                + profile_fit*profile_fit_weight
             )
 
             entry = dict(g)
@@ -1277,6 +1366,12 @@ def recommend(
                     "raw": noncore_matches,
                     "weight": round(noncore_weight, 3),
                     "contribution": round(noncore_matches * noncore_weight, 3),
+                },
+                "profile_fit": {
+                    "raw": round(profile_fit, 3),
+                    "weight": round(profile_fit_weight, 3),
+                    "contribution": round(profile_fit * profile_fit_weight, 3),
+                    "excluded": profile_fit_weight <= 0,
                 },
                 "top_matching_tags": _top_matching_tags(g, u_profile, limit=4),
                 "score_raw":        round(score_raw, 4),
